@@ -384,8 +384,9 @@ const enviar=document.getElementById('enviar');
 enviar.addEventListener('click',async()=>{
   enviar.disabled=true;enviar.textContent='Enviando...';
   try{
-    const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao:'convite.resposta',id:idEnvio(),texto:build(),dados:JSON.stringify(state())})});
-    const j=await r.json();
+    const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),25000);
+    const r=await fetch(API,{signal:ac.signal,method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao:'convite.resposta',id:idEnvio(),texto:build(),dados:JSON.stringify(state())})});
+    const j=await r.json();clearTimeout(tm);
     if(!j.ok)throw new Error(j.erro||'falha');
     msg.innerHTML='<span class="ok">Respostas enviadas!</span> Chegaram para o Ten Veiga. Agora é só mandar as fotos pelo WhatsApp.';
     enviar.textContent='Enviar de novo';
