@@ -1,1 +1,389 @@
-ok
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questionário do Convite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Pinyon+Script&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed and elegant: a wedding questionnaire for the couple
+   IDEA the reply card that comes inside a printed wedding invitation, with wax seal and greenery
+   PICTURE header band with a drawn wax seal monogram M R between olive sprigs; the form itself below
+   COLOUR white ground, olive #55663c dominant, sage panels, champagne gold #a8843a accent; night is deep olive
+   TYPE Pinyon Script for the names only, Cormorant Garamond headings, Jost text
+   LAYOUT one calm column up to 720px, sticky progress bar with section links, summary and send at the end */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#151a10);--ink:light-dark(#22261c,#ecefe4);--soft:light-dark(#5d6452,#b9c0ad);--olive:light-dark(#55663c,#a9bb88);--sage:light-dark(#f1f4ea,#1f2618);--line:light-dark(#d5dcc7,#38422c);--gold:light-dark(#a8843a,#d6b26a);--field:light-dark(#ffffff,#11150d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:110px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Jost,system-ui,sans-serif;overflow-x:clip}
+.hero{background:var(--sage);border-bottom:1px solid var(--line);padding:28px 16px 30px;text-align:center}
+.hero svg{width:min(340px,86vw);height:auto;display:block;margin:0 auto}
+.names{font:400 clamp(44px,9vw,68px)/1.05 "Pinyon Script",cursive;color:var(--olive);margin:6px 0 4px}
+.hero h1{font:600 clamp(26px,4.4vw,34px)/1.1 "Cormorant Garamond",serif;margin:0;letter-spacing:-.01em}
+.hero p{max-width:560px;margin:12px auto 0;color:var(--soft)}
+.facts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin:16px auto 0;max-width:560px;font-size:14px;color:var(--soft)}
+.facts b{color:var(--olive);font-weight:500}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px 8px}
+.bar>div{max-width:720px;margin:0 auto}
+.prog{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--soft)}
+.track{flex:1;height:6px;background:var(--sage);border-radius:6px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+.nav{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:4px;scrollbar-width:thin}
+.nav a{flex:none;font-size:13px;color:var(--olive);text-decoration:none;border:1px solid var(--line);border-radius:14px;padding:4px 10px;white-space:nowrap}
+.nav a.done{background:var(--sage)}
+main{max-width:720px;margin:0 auto;padding:8px 16px 60px}
+section{padding:30px 0 10px;border-bottom:1px solid var(--line)}
+h2{font:600 28px/1.1 "Cormorant Garamond",serif;margin:0 0 4px;color:var(--olive)}
+.hint{color:var(--soft);margin:0 0 16px;font-size:15px}
+.f{margin:0 0 18px}
+.f>label,.f>.q{display:block;font-weight:500;margin-bottom:6px}
+.op{font-weight:400;color:var(--soft);font-size:13px;margin-left:6px}
+.f small{display:block;color:var(--soft);font-size:14px;margin-top:5px}
+input[type=text],input[type=date],input[type=time],input[type=email],input[type=number],select,textarea{width:100%;font:16px/1.4 Jost,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+textarea{min-height:92px;resize:vertical}
+input:focus,select:focus,textarea:focus,.opt input:focus-visible+span,button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt span{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:22px;background:var(--field);cursor:pointer;font-size:15px}
+.opt input:checked+span{background:var(--olive);border-color:var(--olive);color:var(--bg)}
+.list .opt{width:100%}.list .opt span{width:100%;border-radius:10px}
+[hidden]{display:none!important}
+.end{padding:34px 0 0}
+.panel{background:var(--sage);border:1px solid var(--line);border-radius:14px;padding:18px}
+.todo{margin:0 0 16px;padding-left:20px}
+.todo li{margin-bottom:6px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 Jost,system-ui,sans-serif;margin:0;max-height:420px;overflow:auto;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:12px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button,a.btn{font:500 16px Jost,system-ui,sans-serif;min-height:46px;padding:10px 18px;border-radius:24px;border:1px solid var(--olive);background:var(--field);color:var(--olive);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.pri{background:var(--olive);color:var(--bg)}
+.note{font-size:14px;color:var(--soft);margin:12px 0 0}
+.ok{color:var(--olive);font-weight:500}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.track i{transition:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <svg viewBox="0 0 340 120" role="img" aria-label="Lacre com as iniciais M e R entre ramos de oliveira">
+    <defs>
+      <g id="leaf"><path d="M0 0c6-8 18-10 26-6c-6 8-18 10-26 6z" fill="var(--olive)"/><path d="M0 0c9-3 17-4 26-6" stroke="var(--sage)" stroke-width="1" fill="none"/></g>
+      <radialGradient id="wax" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#e2c37c"/><stop offset="1" stop-color="#8c6a26"/></radialGradient>
+    </defs>
+    <g id="sprig">
+      <path d="M118 62C92 60 60 54 22 40" stroke="var(--olive)" stroke-width="1.6" fill="none"/>
+      <use href="#leaf" transform="translate(100 60) rotate(200)"/><use href="#leaf" transform="translate(96 59) rotate(150)"/>
+      <use href="#leaf" transform="translate(78 55) rotate(205)"/><use href="#leaf" transform="translate(74 54) rotate(145)"/>
+      <use href="#leaf" transform="translate(56 49) rotate(210)"/><use href="#leaf" transform="translate(52 48) rotate(140)"/>
+      <use href="#leaf" transform="translate(36 43) rotate(215)"/>
+    </g>
+    <use href="#sprig" transform="translate(340 0) scale(-1 1)"/>
+    <path d="M170 18c14-2 27 4 33 14c9 2 14 12 10 22c6 9 3 21-7 26c-2 11-13 18-24 15c-9 7-22 5-28-3c-11 0-19-10-17-21c-8-7-8-20 1-26c0-11 10-19 21-18c3-6 7-9 11-9z" fill="url(#wax)"/>
+    <circle cx="170" cy="60" r="31" fill="none" stroke="#f3dfa8" stroke-opacity=".55" stroke-width="1.5"/>
+    <text x="170" y="70" text-anchor="middle" font-family="Cormorant Garamond,serif" font-size="30" font-weight="600" fill="#fff3d0" fill-opacity=".92">M R</text>
+  </svg>
+  <div class="names">Mateus &amp; Rafaela</div>
+  <h1>Questionário do convite</h1>
+  <p>Com estas respostas montamos o convite digital de vocês: capa com lacre, páginas que viram como um livro, Pix, confirmação de presença, dress code e manual do convidado.</p>
+  <div class="facts"><span><b>10</b> blocos curtos</span><span>cerca de <b>15 min</b></span><span>salva sozinho neste aparelho</span></div>
+</header>
+<div class="bar"><div>
+  <div class="prog"><span id="pct">0% respondido</span><div class="track"><i id="fill"></i></div></div>
+  <nav class="nav" id="nav" aria-label="Blocos do questionário"></nav>
+</div></div>
+<main>
+<form id="form" autocomplete="off">
+
+<section id="casal" data-title="1. O casal" data-short="Casal">
+  <h2>1. O casal</h2>
+  <p class="hint">Como os nomes devem aparecer no convite.</p>
+  <div class="row">
+    <div class="f"><label for="noiva">Nome da noiva no convite</label><input type="text" id="noiva" data-label="Noiva" value="Rafaela"></div>
+    <div class="f"><label for="noivo">Nome do noivo no convite</label><input type="text" id="noivo" data-label="Noivo" value="Mateus"></div>
+  </div>
+  <div class="f"><span class="q">Ordem dos nomes</span><div class="opts" data-group="ordem" data-label="Ordem dos nomes">
+    <label class="opt"><input type="radio" name="ordem" value="Mateus e Rafaela"><span>Mateus e Rafaela</span></label>
+    <label class="opt"><input type="radio" name="ordem" value="Rafaela e Mateus"><span>Rafaela e Mateus</span></label>
+  </div></div>
+  <div class="f"><label for="mono">Iniciais do lacre (monograma)</label><input type="text" id="mono" data-label="Monograma" placeholder="M R"><small>Se já tiverem um monograma ou logo do casamento, mandem a imagem no WhatsApp.</small></div>
+  <div class="f"><span class="q">Incluir "Com a bênção de seus pais" e o nome dos pais?</span><div class="opts" data-group="pais" data-label="Nomes dos pais">
+    <label class="opt"><input type="radio" name="pais" value="Sim"><span>Sim</span></label>
+    <label class="opt"><input type="radio" name="pais" value="Não"><span>Não</span></label>
+  </div></div>
+  <div class="row" data-show="pais=Sim">
+    <div class="f"><label for="pais_noiva">Pais da noiva</label><textarea id="pais_noiva" data-label="Pais da noiva" placeholder="Um nome por linha"></textarea></div>
+    <div class="f"><label for="pais_noivo">Pais do noivo</label><textarea id="pais_noivo" data-label="Pais do noivo" placeholder="Um nome por linha"></textarea></div>
+  </div>
+  <div class="f"><label for="historia">Nossa história <span class="op">opcional</span></label><textarea id="historia" data-label="Nossa história" placeholder="Como se conheceram, o pedido... Vira uma página do convite. Algumas linhas bastam."></textarea></div>
+  <div class="f"><label for="hashtag">Hashtag ou @ para as fotos da festa <span class="op">opcional</span></label><input type="text" id="hashtag" data-label="Hashtag" placeholder="#MateuseRafaela"></div>
+</section>
+
+<section id="cerimonia" data-title="2. Cerimônia e festa" data-short="Cerimônia">
+  <h2>2. Cerimônia e festa</h2>
+  <p class="hint">O que ainda não estiver fechado pode ir como previsão.</p>
+  <div class="f"><span class="q">Tipo de cerimônia</span><div class="opts" data-group="tipo" data-label="Tipo de cerimônia">
+    <label class="opt"><input type="radio" name="tipo" value="Religiosa"><span>Religiosa</span></label>
+    <label class="opt"><input type="radio" name="tipo" value="Civil"><span>Civil</span></label>
+    <label class="opt"><input type="radio" name="tipo" value="Simbólica, com celebrante"><span>Simbólica, com celebrante</span></label>
+  </div></div>
+  <div class="row">
+    <div class="f"><label for="data">Data</label><input type="date" id="data" data-label="Data"></div>
+    <div class="f"><label for="hora">Horário da cerimônia</label><input type="time" id="hora" data-label="Horário da cerimônia"></div>
+  </div>
+  <div class="f"><label for="local_cer">Local da cerimônia</label><input type="text" id="local_cer" data-label="Local da cerimônia" placeholder="Nome da igreja, sítio, espaço..."></div>
+  <div class="f"><label for="end_cer">Endereço ou link do Google Maps</label><input type="text" id="end_cer" data-label="Endereço da cerimônia"><small>O link do Maps é o melhor: o botão "como chegar" do convite abre direto nele.</small></div>
+  <div class="f"><span class="q">A festa é no mesmo local?</span><div class="opts" data-group="mesmo" data-label="Festa no mesmo local">
+    <label class="opt"><input type="radio" name="mesmo" value="Sim"><span>Sim</span></label>
+    <label class="opt"><input type="radio" name="mesmo" value="Não"><span>Não, é em outro lugar</span></label>
+  </div></div>
+  <div data-show="mesmo=Não">
+    <div class="f"><label for="local_festa">Local da festa</label><input type="text" id="local_festa" data-label="Local da festa"></div>
+    <div class="row">
+      <div class="f"><label for="end_festa">Endereço ou link do Maps</label><input type="text" id="end_festa" data-label="Endereço da festa"></div>
+      <div class="f"><label for="hora_festa">Horário da festa</label><input type="time" id="hora_festa" data-label="Horário da festa"></div>
+    </div>
+  </div>
+  <div class="f"><label for="qtd">Número previsto de convidados</label><input type="number" id="qtd" data-label="Convidados previstos" min="0" inputmode="numeric" placeholder="Ex.: 150"></div>
+</section>
+
+<section id="estilo" data-title="3. Estilo do convite" data-short="Estilo">
+  <h2>3. Estilo do convite</h2>
+  <div class="f"><span class="q">Clima do casamento <span class="op">marquem quantos quiserem</span></span><div class="opts" data-group="estilo" data-label="Estilo">
+    <label class="opt"><input type="checkbox" name="estilo" value="Clássico"><span>Clássico</span></label>
+    <label class="opt"><input type="checkbox" name="estilo" value="Romântico"><span>Romântico</span></label>
+    <label class="opt"><input type="checkbox" name="estilo" value="Jardim"><span>Jardim</span></label>
+    <label class="opt"><input type="checkbox" name="estilo" value="Campo / rústico"><span>Campo / rústico</span></label>
+    <label class="opt"><input type="checkbox" name="estilo" value="Praia"><span>Praia</span></label>
+    <label class="opt"><input type="checkbox" name="estilo" value="Moderno"><span>Moderno</span></label>
+  </div></div>
+  <div class="f"><label for="cores">Cores do casamento</label><input type="text" id="cores" data-label="Cores" placeholder="Ex.: verde oliva, branco e dourado"></div>
+  <div class="f"><span class="q">O que aparece nas páginas do convite?</span><div class="opts" data-group="visual" data-label="Imagens do convite">
+    <label class="opt"><input type="radio" name="visual" value="Fotos do ensaio"><span>Fotos do ensaio</span></label>
+    <label class="opt"><input type="radio" name="visual" value="Ilustrações em aquarela do local"><span>Ilustrações em aquarela</span></label>
+    <label class="opt"><input type="radio" name="visual" value="Um pouco de cada"><span>Um pouco de cada</span></label>
+  </div><small>Nas ilustrações em aquarela, desenhamos o local do casamento a partir de fotos dele.</small></div>
+  <div class="f"><label for="refs">Referências que vocês gostaram <span class="op">opcional</span></label><textarea id="refs" data-label="Referências" placeholder="Links do Pinterest, Instagram, convites que viram... Prints podem ir no WhatsApp."></textarea></div>
+  <div class="f"><label for="nao">Algo que NÃO querem no convite <span class="op">opcional</span></label><input type="text" id="nao" data-label="Evitar no convite" placeholder="Ex.: nada de rosa, sem letra cursiva demais"></div>
+</section>
+
+<section id="fotos" data-title="4. Fotos e música" data-short="Fotos e música">
+  <h2>4. Fotos e música</h2>
+  <div class="f"><span class="q">Ensaio fotográfico</span><div class="opts" data-group="ensaio" data-label="Ensaio">
+    <label class="opt"><input type="radio" name="ensaio" value="Já temos as fotos"><span>Já temos as fotos</span></label>
+    <label class="opt"><input type="radio" name="ensaio" value="Ainda vamos fazer"><span>Ainda vamos fazer</span></label>
+    <label class="opt"><input type="radio" name="ensaio" value="Não teremos ensaio"><span>Não teremos</span></label>
+  </div><small>As fotos vão pelo WhatsApp depois do envio, como documento, para não perder qualidade. De 6 a 10 é o ideal, com algumas na vertical.</small></div>
+  <div class="f" data-show="ensaio=Ainda vamos fazer"><label for="data_ensaio">Data prevista do ensaio</label><input type="date" id="data_ensaio" data-label="Data do ensaio"></div>
+  <div class="row">
+    <div class="f"><label for="musica">Música de fundo</label><input type="text" id="musica" data-label="Música" placeholder="Nome e cantor"></div>
+    <div class="f"><label for="link_musica">Link da música <span class="op">opcional</span></label><input type="text" id="link_musica" data-label="Link da música" placeholder="YouTube ou Spotify"></div>
+  </div>
+  <div class="f"><label for="trecho">Começar em qual parte?</label><input type="text" id="trecho" data-label="Trecho da música" placeholder="Ex.: no refrão, a partir de 0:45"></div>
+</section>
+
+<section id="textos" data-title="5. Textos" data-short="Textos">
+  <h2>5. Textos</h2>
+  <div class="f"><label for="frase">Frase, versículo ou trecho especial <span class="op">opcional</span></label><textarea id="frase" data-label="Frase especial" placeholder="Ex.: um versículo, um trecho de música, uma frase de vocês"></textarea></div>
+  <div class="f"><label for="final">Mensagem de encerramento</label><input type="text" id="final" data-label="Mensagem final" placeholder="Esperamos por você!"></div>
+</section>
+
+<section id="presentes" data-title="6. Presentes" data-short="Presentes">
+  <h2>6. Presentes</h2>
+  <p class="hint">O convite mostra o QR Code e o "Pix copia e cola", já com o valor de cada presente.</p>
+  <div class="row">
+    <div class="f"><label for="pix_tipo">Tipo de chave Pix</label><select id="pix_tipo" data-label="Tipo de chave"><option value="">Escolher</option><option>Celular</option><option>E-mail</option><option>CPF</option><option>Chave aleatória</option></select></div>
+    <div class="f"><label for="pix">Chave Pix</label><input type="text" id="pix" data-label="Chave Pix"></div>
+  </div>
+  <div class="row">
+    <div class="f"><label for="pix_nome">Nome do titular da conta</label><input type="text" id="pix_nome" data-label="Titular do Pix"></div>
+    <div class="f"><label for="pix_cidade">Cidade do titular</label><input type="text" id="pix_cidade" data-label="Cidade do titular"><small>O QR Code do Pix pede a cidade.</small></div>
+  </div>
+  <div class="f"><span class="q">Querem uma lista de presentes simbólicos?</span><div class="opts" data-group="lista" data-label="Lista de presentes simbólicos">
+    <label class="opt"><input type="radio" name="lista" value="Sim, nós passamos os itens"><span>Sim, nós passamos os itens</span></label>
+    <label class="opt"><input type="radio" name="lista" value="Sim, criem as ideias para aprovarmos"><span>Sim, criem as ideias</span></label>
+    <label class="opt"><input type="radio" name="lista" value="Não, só a chave Pix"><span>Não, só a chave Pix</span></label>
+  </div><small>São presentes divertidos com valor, como "Cota do jantar da lua de mel, R$ 200". O dinheiro cai na conta de vocês por Pix.</small></div>
+  <div class="f" data-show="lista=Sim, nós passamos os itens"><label for="itens">Itens e valores</label><textarea id="itens" data-label="Itens da lista" placeholder="Um por linha. Ex.:&#10;Jantar na lua de mel, R$ 200&#10;Cota do buffet, R$ 150"></textarea></div>
+  <div class="row" data-show="lista=Sim, criem as ideias para aprovarmos">
+    <div class="f"><label for="faixa">Faixa de valores</label><input type="text" id="faixa" data-label="Faixa de valores" placeholder="Ex.: de R$ 50 a R$ 500"></div>
+    <div class="f"><label for="lua">Destino da lua de mel <span class="op">opcional</span></label><input type="text" id="lua" data-label="Lua de mel" placeholder="Ajuda a criar os itens"></div>
+  </div>
+  <div class="f"><label for="loja">Lista em loja <span class="op">opcional</span></label><input type="text" id="loja" data-label="Lista em loja" placeholder="Link da lista, se tiverem"></div>
+</section>
+
+<section id="presenca" data-title="7. Confirmação de presença" data-short="Presença">
+  <h2>7. Confirmação de presença</h2>
+  <div class="f"><span class="q">Os convidados confirmam presença pelo próprio convite?</span><div class="opts" data-group="rsvp" data-label="Confirmação de presença">
+    <label class="opt"><input type="radio" name="rsvp" value="Sim"><span>Sim</span></label>
+    <label class="opt"><input type="radio" name="rsvp" value="Não"><span>Não</span></label>
+  </div></div>
+  <div data-show="rsvp=Sim">
+    <div class="row">
+      <div class="f"><label for="prazo">Confirmar até</label><input type="date" id="prazo" data-label="Prazo da confirmação"></div>
+      <div class="f"><label for="email">Gmail para receber a planilha</label><input type="email" id="email" data-label="Gmail da planilha" placeholder="nome@gmail.com"><small>As confirmações caem numa planilha do Google compartilhada com vocês.</small></div>
+    </div>
+    <div class="f"><span class="q">Perguntar ao convidado</span><div class="opts" data-group="campos" data-label="Perguntas da confirmação">
+      <label class="opt"><input type="checkbox" name="campos" value="Quantas pessoas vão"><span>Quantas pessoas vão</span></label>
+      <label class="opt"><input type="checkbox" name="campos" value="Nome dos acompanhantes"><span>Nome dos acompanhantes</span></label>
+      <label class="opt"><input type="checkbox" name="campos" value="Crianças e idades"><span>Crianças e idades</span></label>
+      <label class="opt"><input type="checkbox" name="campos" value="Restrição alimentar"><span>Restrição alimentar</span></label>
+      <label class="opt"><input type="checkbox" name="campos" value="Recado aos noivos"><span>Recado aos noivos</span></label>
+    </div></div>
+  </div>
+  <div class="f"><span class="q">Convite com o nome de cada convidado?</span><div class="opts" data-group="nominal" data-label="Convite nominal">
+    <label class="opt"><input type="radio" name="nominal" value="Sim, com nome e número de lugares"><span>Sim, personalizado</span></label>
+    <label class="opt"><input type="radio" name="nominal" value="Não, um convite único para todos"><span>Não, um único para todos</span></label>
+  </div><small>No personalizado, cada família recebe um link próprio ("Querida família Silva, reservamos 3 lugares"). Isso evita convidado levando gente a mais, mas precisa da lista de convidados.</small></div>
+  <div class="f"><span class="q">Versão especial para padrinhos?</span><div class="opts" data-group="padrinhos" data-label="Convite para padrinhos">
+    <label class="opt"><input type="radio" name="padrinhos" value="Sim"><span>Sim</span></label>
+    <label class="opt"><input type="radio" name="padrinhos" value="Não"><span>Não</span></label>
+  </div><small>Com o pedido para serem padrinhos e as orientações deles: cores, horário de chegada, ensaio.</small></div>
+</section>
+
+<section id="traje" data-title="8. Dress code" data-short="Dress code">
+  <h2>8. Dress code</h2>
+  <div class="f"><label for="traje_sel">Traje dos convidados</label><select id="traje_sel" data-label="Traje"><option value="">Escolher</option><option>Esporte fino</option><option>Passeio completo</option><option>Social / black tie</option><option>Casual chique</option><option>Outro (explicar abaixo)</option></select></div>
+  <div class="f"><label for="evitar">Cores que os convidados devem evitar</label><input type="text" id="evitar" data-label="Cores a evitar" placeholder="Ex.: branco, off-white e a cor das madrinhas"></div>
+  <div class="f" data-show="padrinhos=Sim"><label for="cores_padrinhos">Cores e trajes de padrinhos e madrinhas</label><input type="text" id="cores_padrinhos" data-label="Padrinhos e madrinhas" placeholder="Ex.: madrinhas de verde oliva, padrinhos de terno cinza"></div>
+  <div class="f"><label for="obs_traje">Observações <span class="op">opcional</span></label><textarea id="obs_traje" data-label="Obs. do traje" placeholder="Ex.: cerimônia no gramado, evitar salto fino; levar casaco à noite"></textarea></div>
+</section>
+
+<section id="manual" data-title="9. Manual do convidado" data-short="Manual">
+  <h2>9. Manual do convidado</h2>
+  <p class="hint">Marquem as regras que entram no manual. O texto final a gente escreve com carinho, sem tom de bronca.</p>
+  <div class="f"><div class="opts list" data-group="regras" data-label="Regras do manual">
+    <label class="opt"><input type="checkbox" name="regras" value="Chegar com antecedência, a cerimônia começa no horário"><span>Chegar com antecedência, a cerimônia começa no horário</span></label>
+    <label class="opt"><input type="checkbox" name="regras" value="Confirmar presença até o prazo"><span>Confirmar presença até o prazo</span></label>
+    <label class="opt"><input type="checkbox" name="regras" value="Branco é só para a noiva"><span>Branco é só para a noiva</span></label>
+    <label class="opt"><input type="checkbox" name="regras" value="Celular guardado durante a cerimônia, temos fotógrafo"><span>Celular guardado durante a cerimônia, temos fotógrafo</span></label>
+    <label class="opt"><input type="checkbox" name="regras" value="Levar só os acompanhantes que estão no convite"><span>Levar só os acompanhantes que estão no convite</span></label>
+    <label class="opt"><input type="checkbox" name="regras" value="Respeitar os lugares reservados"><span>Respeitar os lugares reservados</span></label>
+    <label class="opt"><input type="checkbox" name="regras" value="Não postar fotos da noiva antes da entrada"><span>Não postar fotos da noiva antes da entrada</span></label>
+    <label class="opt"><input type="checkbox" name="regras" value="Se beber, não dirija: usar transporte por aplicativo"><span>Se beber, não dirija: usar transporte por aplicativo</span></label>
+  </div></div>
+  <div class="f"><span class="q">Crianças</span><div class="opts" data-group="criancas" data-label="Crianças">
+    <label class="opt"><input type="radio" name="criancas" value="São bem-vindas"><span>São bem-vindas</span></label>
+    <label class="opt"><input type="radio" name="criancas" value="Evento só para adultos"><span>Só para adultos</span></label>
+  </div></div>
+  <div class="f"><label for="outras">Outras regras ou avisos <span class="op">opcional</span></label><textarea id="outras" data-label="Outras regras"></textarea></div>
+</section>
+
+<section id="final_sec" data-title="10. Detalhes finais" data-short="Detalhes">
+  <h2>10. Detalhes finais</h2>
+  <div class="f"><label for="estac">Estacionamento</label><input type="text" id="estac" data-label="Estacionamento" placeholder="Ex.: gratuito no local, com manobrista"></div>
+  <div class="f"><label for="hosped">Hospedagem para quem vem de fora <span class="op">opcional</span></label><textarea id="hosped" data-label="Hospedagem" placeholder="Hotéis ou pousadas que indicam, se tiverem desconto com algum"></textarea></div>
+  <div class="row">
+    <div class="f"><label for="envio">Quando querem começar a enviar?</label><input type="date" id="envio" data-label="Envio do convite"></div>
+    <div class="f"><label for="contato">Contato para dúvidas dos convidados</label><input type="text" id="contato" data-label="Contato para dúvidas" placeholder="Nome e telefone"></div>
+  </div>
+  <div class="f"><label for="endereco">Como querem o final do link do convite? <span class="op">opcional</span></label><input type="text" id="endereco" data-label="Final do link" placeholder="mateus-e-rafaela"></div>
+  <div class="f"><label for="obs">Mais alguma coisa?</label><textarea id="obs" data-label="Observações gerais"></textarea></div>
+</section>
+
+<div class="end">
+  <h2>Revisar e enviar</h2>
+  <p class="hint">O resumo abaixo se atualiza sozinho. Toquem em enviar para mandar pelo WhatsApp ao Ten Veiga.</p>
+  <div class="panel">
+    <p class="q" style="font-weight:500;margin:0 0 8px">Depois do texto, mandem na mesma conversa:</p>
+    <ul class="todo" id="todo"></ul>
+    <pre id="resumo"></pre>
+    <div class="acts">
+      <a class="btn pri" id="wa" href="#" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+      <button type="button" id="copiar">Copiar respostas</button>
+      <button type="button" id="limpar">Apagar e recomeçar</button>
+    </div>
+    <p class="note" id="msg">Se o WhatsApp não abrir, copiem as respostas e mandem para (21) 99774-7101.</p>
+  </div>
+</div>
+</form>
+</main>
+<script>
+{
+const KEY='questionario-convite-mr';
+const form=document.getElementById('form');
+const sections=[...form.querySelectorAll('section')];
+const fields=[...form.querySelectorAll('input[type=text],input[type=date],input[type=time],input[type=email],input[type=number],select,textarea')];
+const groups=[...form.querySelectorAll('[data-group]')];
+const fmtDate=v=>{const [y,m,d]=v.split('-');return d+'/'+m+'/'+y};
+const val=el=>{const v=el.value.trim();return el.type==='date'&&v?fmtDate(v):v};
+const groupVal=g=>[...form.querySelectorAll('input[name="'+g.dataset.group+'"]:checked')].map(i=>i.value);
+const checked=n=>{const c=form.querySelector('input[name="'+n+'"]:checked');return c?c.value:''};
+const state=()=>{const s={};fields.forEach(f=>s[f.id]=f.value);groups.forEach(g=>s['g_'+g.dataset.group]=groupVal(g));return s};
+const apply=s=>{if(!s)return;fields.forEach(f=>{if(s[f.id]!=null)f.value=s[f.id]});groups.forEach(g=>{const v=s['g_'+g.dataset.group];if(Array.isArray(v))form.querySelectorAll('input[name="'+g.dataset.group+'"]').forEach(i=>i.checked=v.includes(i.value))})};
+const visible=el=>!el.closest('[hidden]');
+const conds=()=>form.querySelectorAll('[data-show]').forEach(b=>{const i=b.dataset.show.indexOf('=');b.hidden=checked(b.dataset.show.slice(0,i))!==b.dataset.show.slice(i+1)});
+const filled=el=>el.dataset.group?groupVal(el).length>0:!!el.value.trim();
+const nav=document.getElementById('nav');
+nav.innerHTML=sections.map(s=>'<a href="#'+s.id+'">'+s.dataset.short+'</a>').join('');
+const todoItems=()=>{
+  const t=[];
+  const e=checked('ensaio'),v=checked('visual');
+  if(e==='Já temos as fotos')t.push('As fotos do ensaio (6 a 10), enviadas como documento, e qual delas querem na capa');
+  else if(e==='Ainda vamos fazer')t.push('As fotos do ensaio, assim que ficarem prontas');
+  if(v&&v!=='Fotos do ensaio')t.push('Fotos do local do casamento, para as ilustrações');
+  if(checked('nominal').startsWith('Sim'))t.push('A lista de convidados: nome da família e número de lugares de cada uma');
+  t.push('Monograma, logo ou prints de referência, se tiverem');
+  if(!document.getElementById('link_musica').value.trim())t.push('O link ou o arquivo da música');
+  return t;
+};
+const build=()=>{
+  const out=['*Convite de casamento: Mateus e Rafaela*'];
+  sections.forEach(sec=>{
+    const lines=[];
+    sec.querySelectorAll('[data-label]').forEach(el=>{
+      if(!visible(el))return;
+      let v='';
+      if(el.dataset.group){const a=groupVal(el);v=el.dataset.group==='regras'&&a.length?'\n- '+a.join('\n- '):a.join(', ')}
+      else v=val(el);
+      if(v)lines.push(el.dataset.label+': '+v);
+    });
+    if(lines.length)out.push('','*'+sec.dataset.title+'*',...lines);
+  });
+  out.push('','*Vamos mandar em seguida:*',...todoItems().map(x=>'- '+x));
+  return out.join('\n');
+};
+const refresh=()=>{
+  conds();
+  let n=0,t=0;
+  sections.forEach((sec,i)=>{
+    let sn=0,st=0;
+    sec.querySelectorAll('[data-label]').forEach(el=>{if(!visible(el)||/opcional/.test(el.closest('.f')?.textContent||'')&&!filled(el))return;st++;if(filled(el))sn++});
+    n+=sn;t+=st;nav.children[i].classList.toggle('done',st>0&&sn===st);
+  });
+  const p=t?Math.round(n/t*100):0;
+  document.getElementById('pct').textContent=p+'% respondido';
+  document.getElementById('fill').style.width=p+'%';
+  const todo=document.getElementById('todo');
+  todo.replaceChildren(...todoItems().map(x=>{const li=document.createElement('li');li.textContent=x;return li}));
+  const txt=build();
+  document.getElementById('resumo').textContent=txt;
+  document.getElementById('wa').href='https://wa.me/5521997747101?text='+encodeURIComponent(txt);
+  try{localStorage.setItem(KEY,JSON.stringify(state()))}catch(e){}
+};
+let saved=null;
+try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+const hot=window.claude?.hot?.data;
+apply(hot&&Object.keys(hot).length?hot:saved);
+window.claude?.hot?.snapshot?.(()=>state());
+form.addEventListener('input',refresh);
+form.addEventListener('change',refresh);
+form.addEventListener('submit',e=>e.preventDefault());
+const msg=document.getElementById('msg');
+document.getElementById('copiar').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(build());msg.innerHTML='<span class="ok">Respostas copiadas.</span> Colem no WhatsApp do Ten Veiga: (21) 99774-7101.'}
+  catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('resumo'));const s=getSelection();s.removeAllRanges();s.addRange(r);msg.textContent='O texto ficou selecionado: usem o copiar do aparelho e colem no WhatsApp (21) 99774-7101.'}
+});
+const limpar=document.getElementById('limpar');
+let armado=false;
+limpar.addEventListener('click',()=>{
+  if(!armado){armado=true;limpar.textContent='Tocar de novo para apagar tudo';setTimeout(()=>{armado=false;limpar.textContent='Apagar e recomeçar'},4000);return}
+  form.reset();try{localStorage.removeItem(KEY)}catch(e){}armado=false;limpar.textContent='Apagar e recomeçar';refresh();window.scrollTo(0,0);
+});
+refresh();
+}
+</script>
+</body>
+</html>
