@@ -60,6 +60,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 Jost,system-ui,san
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 button,a.btn{font:500 16px Jost,system-ui,sans-serif;min-height:46px;padding:10px 18px;border-radius:24px;border:1px solid var(--olive);background:var(--field);color:var(--olive);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .pri{background:var(--olive);color:var(--bg)}
+button:disabled{opacity:.6;cursor:wait}
 .note{font-size:14px;color:var(--soft);margin:12px 0 0}
 .ok{color:var(--olive);font-weight:500}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
@@ -285,17 +286,18 @@ button,a.btn{font:500 16px Jost,system-ui,sans-serif;min-height:46px;padding:10p
 
 <div class="end">
   <h2>Revisar e enviar</h2>
-  <p class="hint">O resumo abaixo se atualiza sozinho. Toquem em enviar para mandar pelo WhatsApp ao Ten Veiga.</p>
+  <p class="hint">Confiram o resumo e toquem em <b>Enviar respostas</b>: elas chegam direto para o Ten Veiga. Se mudarem algo depois, é só enviar de novo, que a resposta anterior é substituída.</p>
   <div class="panel">
-    <p class="q" style="font-weight:500;margin:0 0 8px">Depois do texto, mandem na mesma conversa:</p>
+    <p class="q" style="font-weight:500;margin:0 0 8px">Depois, mandem pelo WhatsApp:</p>
     <ul class="todo" id="todo"></ul>
     <pre id="resumo"></pre>
     <div class="acts">
-      <a class="btn pri" id="wa" href="#" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+      <button type="button" class="pri" id="enviar">Enviar respostas</button>
+      <a class="btn" id="wa" href="#" target="_blank" rel="noopener">Abrir WhatsApp para as fotos</a>
       <button type="button" id="copiar">Copiar respostas</button>
       <button type="button" id="limpar">Apagar e recomeçar</button>
     </div>
-    <p class="note" id="msg">Se o WhatsApp não abrir, copiem as respostas e mandem para (21) 99774-7101.</p>
+    <p class="note" id="msg" role="status">WhatsApp do Ten Veiga: (21) 99774-7101.</p>
   </div>
 </div>
 </form>
@@ -360,7 +362,7 @@ const refresh=()=>{
   todo.replaceChildren(...todoItems().map(x=>{const li=document.createElement('li');li.textContent=x;return li}));
   const txt=build();
   document.getElementById('resumo').textContent=txt;
-  document.getElementById('wa').href='https://wa.me/5521997747101?text='+encodeURIComponent(txt);
+  document.getElementById('wa').href='https://wa.me/5521997747101?text='+encodeURIComponent('Oi, Ten Veiga! Enviamos as respostas do questionário do convite. Seguem os arquivos:');
   try{localStorage.setItem(KEY,JSON.stringify(state()))}catch(e){}
 };
 let saved=null;
@@ -375,6 +377,23 @@ const msg=document.getElementById('msg');
 document.getElementById('copiar').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(build());msg.innerHTML='<span class="ok">Respostas copiadas.</span> Colem no WhatsApp do Ten Veiga: (21) 99774-7101.'}
   catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('resumo'));const s=getSelection();s.removeAllRanges();s.addRange(r);msg.textContent='O texto ficou selecionado: usem o copiar do aparelho e colem no WhatsApp (21) 99774-7101.'}
+});
+const API='https://script.google.com/macros/s/AKfycbyFCdunC00c8BAq4CmfYIBO_T_GiCY5g8X6LohouSa9tunZtGB-2-PQ5u8cgz6KrOE5IQ/exec';
+const idEnvio=()=>{let id='';try{id=localStorage.getItem(KEY+'-id')||''}catch(e){}if(!id){id=Math.random().toString(36).slice(2,8).toUpperCase();try{localStorage.setItem(KEY+'-id',id)}catch(e){}}return id};
+const enviar=document.getElementById('enviar');
+enviar.addEventListener('click',async()=>{
+  enviar.disabled=true;enviar.textContent='Enviando...';
+  try{
+    const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao:'convite.resposta',id:idEnvio(),texto:build(),dados:JSON.stringify(state())})});
+    const j=await r.json();
+    if(!j.ok)throw new Error(j.erro||'falha');
+    msg.innerHTML='<span class="ok">Respostas enviadas!</span> Chegaram para o Ten Veiga. Agora é só mandar as fotos pelo WhatsApp.';
+    enviar.textContent='Enviar de novo';
+  }catch(e){
+    msg.textContent='Não foi possível enviar agora. Verifiquem a internet e tentem de novo, ou toquem em Copiar respostas e mandem no WhatsApp (21) 99774-7101.';
+    enviar.textContent='Tentar de novo';
+  }
+  enviar.disabled=false;
 });
 const limpar=document.getElementById('limpar');
 let armado=false;
