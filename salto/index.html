@@ -267,7 +267,7 @@ function detalhe(r){
     var h='<section class="card info"><div class="tipo">'+esc(p.tipo||'Prova')+'</div><h2>'+esc(p.nome)+'</h2>', st=[];
     if(p.tc!==null) st.push(['Tempo concedido',fmtN(p.tc)+' s']);
     if(p.ti!==null) st.push(['Tempo ideal',fmtN(p.ti)+' s']);
-    if(p.li!==null&&p.tc!==null) st.push(['Sem penalidade',fmtN(p.li)+' a '+fmtN(p.tc)+' s']);
+    if(p.li!==null&&p.tc!==null) st.push(['Faixa de tempo',fmtN(p.li)+' a '+fmtN(p.tc)+' s']);
     if(p.tl!==null) st.push(['Tempo limite',fmtN(p.tl)+' s']);
     if(st.length) h+='<div class="stats">'+st.map(function(s){return '<div class="stat"><b>'+esc(s[1])+'</b><span>'+esc(s[0])+'</span></div>';}).join('')+'</div>';
     h+='<p class="regra">'+(p.tipo==='Tempo ideal'?'Vence quem tiver menos pontos e chegar mais perto do tempo ideal.':p.tipo==='Cronômetro'?'Vence quem tiver menos pontos; no empate, o menor tempo.':'Vence quem tiver menos pontos; empates dividem a colocação.')+'</p></section>';
