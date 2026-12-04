@@ -95,7 +95,7 @@ body[data-mode="panel"] #v3d,body[data-mode="3d"] #vpanel{visibility:hidden;poin
 .ptt.mini{width:82px}
 .prow{display:flex;gap:6px;align-items:stretch;flex:none}
 .mic{background:#15170f;border:1px solid #ffffff18;border-radius:12px;padding:6px 10px;font:700 13px 'Barlow Condensed','Arial Narrow',sans-serif;min-height:40px;width:100%;margin-bottom:10px;text-align:left}
-.mic span{font-weight:500;color:#e8b07a;margin-left:6px}.mic[data-s=ok] span{color:#8fe36a}.mic[data-s=err] span{color:#ff8a6a}
+.mic span{font-weight:500;color:#e8b07a;margin-left:6px}.mic[data-s=ok] span{color:#8fe36a}.mic[data-s=on] span{color:#ffd24a}.mic[data-s=err] span{color:#ff8a6a}
 .mic.dockmic{width:auto;min-width:64px;margin:0;min-height:46px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:13px;flex:none}.mic.dockmic span{margin:0}
 .state{font:600 13px 'Barlow Condensed','Arial Narrow',sans-serif;color:#d9dcc9;background:#0004;border-radius:8px;padding:4px 8px;white-space:nowrap}
 .bezel{position:relative;flex:none;display:flex;justify-content:center;background:#0d0e0b;border-radius:16px;padding:9px;box-shadow:inset 0 0 0 2px #000,0 1px 0 #ffffff1a}
@@ -438,14 +438,19 @@ const Sound = {
 };
 
 // ===================== MICROFONE (captura PCM 8 kHz) =====================
-// O microfone é aberto uma vez (na primeira transmissão ou no botão "Microfone") e fica aberto
-// enquanto a página estiver aberta: fechar e reabrir faz o navegador pedir permissão de novo.
+// O microfone só fica ligado enquanto se transmite (PTT) ou durante o teste. Ao soltar, é desligado e o
+// indicador do navegador apaga. Se o navegador guardou a permissão (Chrome), religar não pede nada de novo e
+// o desligamento é quase imediato; se não guarda (Safari, Firefox sem "lembrar"), espera 1 min parado antes
+// de desligar, para não repetir o pedido de permissão a cada PTT. Página em segundo plano desliga na hora.
 const Mic = {
-  stream: null, node: null, src: null, onChunk: null, acc: [], ratio: 6, err: '', opening: null,
+  stream: null, node: null, src: null, onChunk: null, acc: [], ratio: 6, err: '', opening: null, ok: false, perm: '', idle: null,
+  async permState() { try { const p = await navigator.permissions.query({ name: 'microphone' }); this.perm = p.state; if (!this.permW) { this.permW = p; p.onchange = () => { this.perm = p.state; this.onChange && this.onChange(); }; } } catch (e) { this.perm = ''; } return this.perm; },
+  // desliga o microfone depois de um tempo sem uso
+  arm() { clearTimeout(this.idle); if (!this.stream || this.onChunk) return; this.idle = setTimeout(() => { if (this.onChunk) return; this.release(); this.onChange && this.onChange(); }, this.perm === 'granted' ? 1500 : 60000); },
   session(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} },
   live() { return !!(this.stream && this.stream.getAudioTracks().some(t => t.readyState === 'live')); },
   async ensure() {
-    if (this.live() && this.node) return true;
+    if (this.live() && this.node) { this.arm(); return true; }
     if (this.stream) this.release();
     if (this.opening) return this.opening;
     this.opening = (async () => {
@@ -453,7 +458,7 @@ const Mic = {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { this.err = 'este navegador ou esta página não dá acesso ao microfone (a prévia dentro do Claude bloqueia)'; return false; }
       this.session('play-and-record');
       try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-      catch (e) { this.session('playback'); this.err = (e && e.name === 'NotAllowedError') ? 'permissão do microfone negada (libere nas configurações do navegador para este site)' : 'microfone indisponível (' + ((e && e.name) || 'erro') + ')'; return false; }
+      catch (e) { this.session('playback'); this.ok = false; this.err = (e && e.name === 'NotAllowedError') ? 'permissão do microfone negada (libere nas configurações do navegador para este site)' : 'microfone indisponível (' + ((e && e.name) || 'erro') + ')'; return false; }
       this.stream.getAudioTracks().forEach(t => t.addEventListener('ended', () => { this.release(); this.onChange && this.onChange(); }));
       Sound.init(); const c = Sound.ctx; if (!c) { this.err = 'áudio do navegador indisponível'; this.release(); return false; }
       if (c.state !== 'running') { try { await c.resume(); } catch (e) {} }
@@ -469,13 +474,14 @@ const Mic = {
         for (let i = 0; i < inp.length; i++) { lp += (inp[i] - lp) * 0.35; phase += 1; if (phase >= this.ratio) { phase -= this.ratio; this.acc.push(lp); } }
         while (this.acc.length >= 1600) { const blk = this.acc.splice(0, 1600); this.onChunk(Float32Array.from(blk)); }
       };
-      this.src.connect(this.node); this.node.connect(c.destination); this.err = ''; return true;
+      this.src.connect(this.node); this.node.connect(c.destination); this.err = ''; this.ok = true; await this.permState(); return true;
     })();
-    const ok = await this.opening; this.opening = null; this.onChange && this.onChange(); return ok;
+    const ok = await this.opening; this.opening = null; if (ok) this.arm(); this.onChange && this.onChange(); return ok;
   },
-  start(cb) { this.acc = []; this.onChunk = cb; },
-  stop() { if (this.onChunk && this.acc.length > 200) this.onChunk(Float32Array.from(this.acc)); this.acc = []; this.onChunk = null; },
+  start(cb) { clearTimeout(this.idle); this.acc = []; this.onChunk = cb; },
+  stop() { if (this.onChunk && this.acc.length > 200) this.onChunk(Float32Array.from(this.acc)); this.acc = []; this.onChunk = null; this.arm(); },
   release() {
+    clearTimeout(this.idle);
     try { this.node && this.node.disconnect(); this.src && this.src.disconnect(); } catch (e) {}
     try { this.stream && this.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
     this.stream = null; this.node = null; this.src = null; this.level = 0; this.session('playback');
@@ -2339,8 +2345,8 @@ const App = {
     $('#tapAudio').addEventListener('click', () => { Sound.init(); if (Sound.ctx) Sound.ctx.resume().catch(() => {}); Sound.tone(1200, 0.08, { type: 'sine', gain: 0.08 }); $('#tapAudio').hidden = true; this._tapShown = false; });
     document.addEventListener('pointerdown', () => { if (Sound.ctx && Sound.ctx.state !== 'running') Sound.ctx.resume().catch(() => {}); }, true);
     $('#btnTest').addEventListener('click', () => this.selfTest());
-    Mic.onChange = () => this.sync();
-    $$('.mic').forEach(b => b.addEventListener('click', async () => { Sound.init(); if (Mic.live()) return this.toast('Microfone pronto. Segure o PTT e fale.'); const ok = await Mic.ensure(); this.toast(ok ? 'Microfone pronto. Segure o PTT e fale.' : 'Microfone bloqueado: ' + Mic.err + '.', ok ? 3000 : 8000); }));
+    Mic.onChange = () => this.sync(); Mic.permState().then(() => this.sync());
+    $$('.mic').forEach(b => b.addEventListener('click', async () => { Sound.init(); const ok = await Mic.ensure(); this.toast(ok ? 'Microfone liberado. Ele só liga enquanto você segura o PTT.' : 'Microfone bloqueado: ' + Mic.err + '.', ok ? 4000 : 8000); }));
     window.addEventListener('pagehide', () => Mic.release());
     if (store.get('f3sim_seen', 0)) $('#start').hidden = true;
     // ajustes
@@ -2366,7 +2372,7 @@ const App = {
     window.addEventListener('keyup', (e) => { if (e.code === 'Space') this.ptt(1, false); if (e.key === 'b' || e.key === 'B') this.ptt(2, false); });
     window.addEventListener('resize', () => this.mode === 'panel' && this.fitLcd());
     if (window.visualViewport) visualViewport.addEventListener('resize', () => this.mode === 'panel' && this.fitLcd());
-    document.addEventListener('visibilitychange', () => { if (document.hidden && this.r.tx) this.ptt(this.r.tx.which, false); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (this.r.tx) this.ptt(this.r.tx.which, false); Mic.release(); this.sync(); });
   },
   confirm(msg, yes) { const d = $('#dlg'); $('#dlgMsg').textContent = msg; d.hidden = false; const ok = $('#dlgOk'), no = $('#dlgNo'); const close = () => { d.hidden = true; ok.onclick = no.onclick = null; }; ok.onclick = () => { close(); yes(); }; no.onclick = close; },
   // menu lateral: fecha pelo ✕, tocando fora, com Esc ou com o voltar do celular
@@ -2398,7 +2404,7 @@ const App = {
   needTap() { if (this._tapShown) return; this._tapShown = true; $('#tapAudio').hidden = false; },
   sync() {
     const r = this.r, pos = KNOB[r.knob];
-    $$('.kpos').forEach(e => e.textContent = pos); $$('.mic').forEach(b => { b.dataset.s = Mic.live() ? 'ok' : (Mic.err ? 'err' : ''); b.querySelector('span').textContent = Mic.live() ? 'pronto' : (Mic.err ? 'bloqueado' : (b.classList.contains('dockmic') ? 'ativar' : 'toque para ativar antes do PTT')); }); $$('.pull').forEach(b => b.setAttribute('aria-pressed', this.pulled));
+    $$('.kpos').forEach(e => e.textContent = pos); $$('.mic').forEach(b => { const rdy = Mic.ok || Mic.perm === 'granted'; b.dataset.s = Mic.live() ? 'on' : (Mic.err ? 'err' : (rdy ? 'ok' : '')); b.querySelector('span').textContent = Mic.live() ? 'ligado' : (Mic.err ? 'bloqueado' : (rdy ? 'pronto' : (b.classList.contains('dockmic') ? 'ativar' : 'toque para ativar antes do PTT'))); }); $$('.pull').forEach(b => b.setAttribute('aria-pressed', this.pulled));
     $$('[data-hw]').forEach(b => { const on = r.hw[b.dataset.hw]; b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? '✓' : 'fora'; });
     const st = Net.state === 'online' ? 'online' : Net.state; const nh = $('#netHelp'); if (nh) nh.hidden = Net.state !== 'sem conexão';
     $$('.netdot').forEach(e => { e.dataset.s = Net.state; }); $$('.netlbl').forEach(e => e.textContent = st === 'online' ? 'Turma ' + Net.room() + ' · ' + this.peerCount() + ' rádio(s)' : (st === 'indisponível' ? 'Sem internet nesta página' : 'Rede: ' + st));
