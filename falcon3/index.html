@@ -51,21 +51,23 @@ main{position:fixed;inset:52px 0 0 0}
 #v3d canvas{display:block;touch-action:none}
 body[data-mode="panel"] #v3d,body[data-mode="3d"] #vpanel{visibility:hidden;pointer-events:none}
 .ov{position:absolute;z-index:5;display:flex;flex-wrap:wrap;gap:6px}
-.views{top:8px;left:0;right:0;padding:0 10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.views::-webkit-scrollbar{display:none}.views .pill{flex:none}
-.pill{background:#11140dcc;border:1px solid #ffffff18;border-radius:999px;padding:6px 12px;font:600 14px 'Barlow Condensed','Arial Narrow',sans-serif;min-height:36px}
+.views{top:8px;left:0;right:0;padding:0 10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,#0000);mask-image:linear-gradient(90deg,#000 88%,#0000)}.views .pill:last-child{margin-right:28px}.views::-webkit-scrollbar{display:none}.views .pill{flex:none}
+.pill{background:#11140dcc;border:1px solid #ffffff18;border-radius:999px;padding:5px 12px;font:600 15px 'Barlow Condensed','Arial Narrow',sans-serif;min-height:38px;white-space:nowrap}
 .pill[aria-pressed=true]{background:var(--olive);border-color:#ffffff30}
 .pill span{color:var(--ink2);font-weight:500;margin-left:4px}
-.hwbar{top:54px;left:10px}
+.hwbar{top:54px;left:10px;right:10px;flex-wrap:nowrap}.hwbar .pill{min-height:34px;padding:4px 11px;font-size:14px}.hwbar .pill[aria-pressed=false] span{color:#ffb27a}
 #labels{position:absolute;inset:0;pointer-events:none;z-index:4}
 .lab{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--orange);color:#fff;font:700 13px 'Barlow Condensed','Arial Narrow',sans-serif;border:2px solid #fff;box-shadow:0 2px 8px #0008;pointer-events:auto}
-#partInfo{position:absolute;left:10px;right:10px;bottom:150px;z-index:6;background:#11140de6;border-left:4px solid var(--orange);padding:10px 12px;border-radius:0 10px 10px 0;max-width:520px;font-size:15px}
-.cta{position:absolute;right:12px;bottom:142px;z-index:6;background:var(--lime);color:#18200a;font:700 17px 'Barlow Condensed','Arial Narrow',sans-serif;padding:12px 18px;border-radius:14px;box-shadow:0 6px 20px #0008;min-height:48px}
-.dock{position:absolute;left:0;right:0;bottom:0;z-index:6;padding:10px 10px calc(10px + var(--safe));display:flex;gap:8px;align-items:stretch;background:linear-gradient(#0000,#0b0d08ee 40%)}
+#partInfo{position:absolute;left:10px;right:10px;bottom:calc(150px + var(--safe));z-index:6;background:#11140de6;border-left:4px solid var(--orange);padding:10px 12px;border-radius:0 10px 10px 0;max-width:520px;font-size:15px}
+.cta{position:absolute;right:12px;bottom:calc(144px + var(--safe));z-index:6;background:var(--lime);color:#18200a;font:700 16px 'Barlow Condensed','Arial Narrow',sans-serif;padding:10px 16px;border-radius:14px;box-shadow:0 6px 20px #0008;min-height:46px}
+.dock{position:absolute;left:0;right:0;bottom:0;z-index:6;padding:16px 10px calc(10px + var(--safe));display:flex;flex-direction:column;gap:8px;background:linear-gradient(#0000,#0b0d08f2 22%)}
+.drow{display:flex;gap:8px;align-items:stretch}.drow .ptt{flex:1;min-height:52px;font-size:17px}.drow .ptt small{font-size:12px}
+@media(min-width:760px){.dock{flex-direction:row;padding-top:10px}.drow:first-child{flex:1.3}.drow:last-child{flex:1}.cta{bottom:calc(86px + var(--safe))}#partInfo{bottom:calc(96px + var(--safe))}}
 </style>
 <main>
   <section id="v3d" aria-label="Modelo 3D do rádio">
     <div class="ov views" role="group" aria-label="Vistas">
-      <button class="pill" data-view="tres-quartos">¾</button><button class="pill" data-view="frente">Frente</button><button class="pill" data-view="topo">Topo</button><button class="pill" data-view="esquerda">Lado PTT</button><button class="pill" data-view="direita">Lado conector</button><button class="pill" data-view="verso">Verso</button>
+      <button class="pill" data-view="tres-quartos">¾</button><button class="pill" data-view="frente">Frente</button><button class="pill" data-view="topo">Topo</button><button class="pill" data-view="esquerda">Lado PTT</button><button class="pill" data-view="direita">Conector</button><button class="pill" data-view="verso">Verso</button>
       <button class="pill" id="tglLabels" aria-pressed="false">Partes</button><button class="pill" id="tglSpin" aria-pressed="false">Girar</button>
     </div>
     <div class="ov hwbar" role="group" aria-label="Montagem"><button class="pill" data-hw="antenna">Antena <span>instalada</span></button><button class="pill" data-hw="battery">Bateria <span>instalada</span></button><button class="pill" data-hw="gps">GPS <span>instalada</span></button></div>
@@ -73,52 +75,53 @@ body[data-mode="panel"] #v3d,body[data-mode="3d"] #vpanel{visibility:hidden;poin
     <div id="partInfo" hidden></div>
     <button class="cta" data-go="panel">Abrir painel ▸</button>
     <div class="dock ctl">
-      <div class="knobc"><button class="pull" aria-pressed="false">PUXAR</button><button class="kb" data-turn="-1" aria-label="Girar chave para a esquerda">◄</button><div class="dial"><small>CHAVE</small><b class="kpos">OFF</b></div><button class="kb" data-turn="1" aria-label="Girar chave para a direita">►</button></div>
-      <button class="mic dockmic" type="button" aria-label="Microfone">MIC <span>ativar</span></button><button class="ptt mini" data-ptt="1">PTT<small>superior</small></button><button class="ptt mini" data-ptt="2">PTT<small>inferior</small></button>
+      <div class="drow"><div class="knobc"><button class="pull" aria-pressed="false">PUXAR</button><button class="kb" data-turn="-1" aria-label="Girar chave para a esquerda">◄</button><div class="dial"><small>CHAVE</small><b class="kpos">OFF</b></div><button class="kb" data-turn="1" aria-label="Girar chave para a direita">►</button></div><button class="mic dockmic" type="button" aria-label="Microfone">MIC <span>ativar</span></button></div>
+      <div class="drow"><button class="ptt" data-ptt="1">PTT<small>superior</small></button><button class="ptt" data-ptt="2">PTT<small>inferior</small></button></div>
     </div>
   </section>
 
 <style>
-#vpanel{position:absolute;inset:0;overflow:auto;display:flex;justify-content:center;padding:10px 10px calc(14px + var(--safe))}
-.face{width:min(100%,460px);background:linear-gradient(#566040,#4a5235 30%,#434a30);border-radius:26px;padding:12px 12px 14px;box-shadow:inset 0 2px 0 #ffffff1c,inset 0 -3px 0 #0004,0 14px 40px #000a;align-self:flex-start}
-.knobc{display:flex;align-items:stretch;gap:6px;flex:1}
-.knobc .pull{background:#15170f;border-radius:12px;padding:0 10px;font:700 13px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.04em;min-height:48px;border:1px solid #ffffff14}
+#vpanel{position:absolute;inset:0;overflow:auto;display:flex;justify-content:center;padding:8px 8px calc(8px + var(--safe))}
+.face{width:min(100%,460px);height:100%;min-height:520px;max-height:940px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(#566040,#4a5235 30%,#434a30);border-radius:24px;padding:10px;box-shadow:inset 0 2px 0 #ffffff1c,inset 0 -3px 0 #0004,0 14px 40px #000a;align-self:flex-start}
+.knobc{display:flex;align-items:stretch;gap:6px;flex:1;min-width:0}.knobc>*{flex:none}
+.knobc .pull{background:#15170f;border-radius:12px;padding:0 9px;min-width:62px;font:700 13px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.04em;min-height:48px;border:1px solid #ffffff14}
 .knobc .pull[aria-pressed=true]{background:var(--orange);color:#fff}
-.kb{background:#15170f;border-radius:12px;width:48px;min-height:48px;font-size:18px;border:1px solid #ffffff14}
-.dial{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#2a2b28,#0c0d0b);border-radius:12px;min-width:74px;border:1px solid #ffffff14}
+.kb{background:#15170f;border-radius:12px;width:46px;min-height:46px;font-size:18px;border:1px solid #ffffff14}
+.knobc .dial{flex:1 1 auto;min-width:56px}.dial{display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#2a2b28,#0c0d0b);border-radius:12px;min-width:74px;border:1px solid #ffffff14}
 .dial small{font-size:10px;color:#9a9d90;letter-spacing:.08em}.dial b{font:700 22px/1 'Barlow Condensed','Arial Narrow',sans-serif;color:#fff}
 .ptt{background:repeating-linear-gradient(0deg,#1d1f19 0 5px,#111 5px 7px);border-radius:12px;font:700 15px/1.1 'Barlow Condensed','Arial Narrow',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #ffffff18;touch-action:none}
 .ptt small{font:500 11px Barlow;color:#aab}
 .ptt.on,.ptt:active{box-shadow:0 0 0 3px var(--orange),0 0 18px var(--orange)}
 .ptt.mini{width:82px}
-.prow{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.prow{display:flex;gap:6px;align-items:stretch;flex:none}
 .mic{background:#15170f;border:1px solid #ffffff18;border-radius:12px;padding:6px 10px;font:700 13px 'Barlow Condensed','Arial Narrow',sans-serif;min-height:40px;width:100%;margin-bottom:10px;text-align:left}
 .mic span{font-weight:500;color:#e8b07a;margin-left:6px}.mic[data-s=ok] span{color:#8fe36a}.mic[data-s=err] span{color:#ff8a6a}
-.mic.dockmic{width:auto;margin:0;min-height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:12px}.mic.dockmic span{margin:0}
+.mic.dockmic{width:auto;min-width:64px;margin:0;min-height:46px;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:13px;flex:none}.mic.dockmic span{margin:0}
 .state{font:600 13px 'Barlow Condensed','Arial Narrow',sans-serif;color:#d9dcc9;background:#0004;border-radius:8px;padding:4px 8px;white-space:nowrap}
-.bezel{background:#0d0e0b;border-radius:16px;padding:10px;box-shadow:inset 0 0 0 2px #000,0 1px 0 #ffffff1a}
+.bezel{position:relative;flex:none;display:flex;justify-content:center;background:#0d0e0b;border-radius:16px;padding:9px;box-shadow:inset 0 0 0 2px #000,0 1px 0 #ffffff1a}
 #lcd{display:block;width:100%;aspect-ratio:200/120;border-radius:6px;image-rendering:pixelated}
-.body{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;margin-top:12px}
+.bezel .state{position:absolute;top:-1px;right:14px;transform:translateY(-50%);font-size:11px;padding:1px 7px;background:#0d0e0b;border-radius:6px;color:#b9bea6}
+.body{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;flex:1 1 auto;min-height:0}
 .side{display:flex;flex-direction:column;gap:8px}
-.side .vb{background:#15170f;border-radius:10px;min-height:44px;font:700 15px 'Barlow Condensed','Arial Narrow',sans-serif;border:1px solid #ffffff14}
-.side .ptt{flex:1;min-height:90px}.side .ptt.low{flex:.8}
-.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;background:#3a4129;border-radius:18px;padding:10px;box-shadow:inset 0 2px 6px #0007}
-.k{position:relative;min-height:56px;border-radius:14px;background:linear-gradient(#4b5337,#3c4229);box-shadow:0 3px 0 #23271a,inset 0 1px 0 #ffffff26;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:4px 9px;color:#f2f2ea;transition:transform .06s}
-.k b{font:700 24px/1 'Barlow Condensed','Arial Narrow',sans-serif}.k i{position:absolute;right:9px;top:8px;font:700 12px 'Barlow Condensed','Arial Narrow',sans-serif;font-style:normal}.k small{font:600 11px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.06em;opacity:.9}
+.side .vb{background:#15170f;border-radius:10px;min-height:40px;flex:none;font:700 15px 'Barlow Condensed','Arial Narrow',sans-serif;border:1px solid #ffffff14}
+.side .ptt{flex:1;min-height:60px}.side .ptt.low{flex:.8}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(30px,.7fr) repeat(3,minmax(44px,1fr));gap:8px;max-height:400px;background:#3a4129;border-radius:18px;padding:10px;box-shadow:inset 0 2px 6px #0007}
+.k{position:relative;min-height:0;border-radius:14px;background:linear-gradient(#4b5337,#3c4229);box-shadow:0 3px 0 #23271a,inset 0 1px 0 #ffffff26;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:4px 9px;color:#f2f2ea;transition:transform .06s}
+.k b{font:700 24px/1 'Barlow Condensed','Arial Narrow',sans-serif}.k i{position:absolute;right:7px;top:6px;font:700 11px 'Barlow Condensed','Arial Narrow',sans-serif;font-style:normal}.k small{font:600 11px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.06em;opacity:.9}
 .k.fn{align-items:center}.k.fn b{font-size:20px}
-.k.soft{min-height:40px;align-items:center}.k.soft small{font-size:22px;line-height:1}
+.k.soft{min-height:0;align-items:center}.k.soft small{font-size:22px;line-height:1}
 .k.hit,.k:active{transform:translateY(2px);box-shadow:0 1px 0 #23271a}
 body.lit .k{box-shadow:0 3px 0 #23271a,inset 0 1px 0 #ffffff26,0 0 0 1px #b6ff4a55,0 0 12px #9cff3a33}
 body.lit .k b,body.lit .k i,body.lit .k small{color:#ecffcf;text-shadow:0 0 6px #a8ff40}
-.phint{font-size:13px;color:#cdd1ba;text-align:center;margin:10px 4px 0}
-@media(max-height:700px){.k{min-height:48px}.k.soft{min-height:34px}.side .ptt{min-height:70px}}
+.phint{font-size:13px;color:#cdd1ba;text-align:center;margin:0 4px;flex:none}
+@media(pointer:coarse),(max-height:760px){.phint{display:none}}
+
 @media(min-width:900px){#vpanel{align-items:flex-start;padding-top:20px}}
 </style>
   <section id="vpanel" aria-label="Painel do rádio">
     <div class="face">
-      <div class="prow ctl"><div class="knobc"><button class="pull" aria-pressed="false">PUXAR</button><button class="kb" data-turn="-1" aria-label="Girar chave para a esquerda">◄</button><div class="dial"><small>CHAVE</small><b class="kpos">OFF</b></div><button class="kb" data-turn="1" aria-label="Girar chave para a direita">►</button></div><span class="state rstate">Desligado</span></div>
-      <button class="mic" type="button" aria-label="Microfone">MIC <span>ativar</span></button>
-      <div class="bezel"><canvas id="lcd" width="400" height="240" aria-label="Tela do rádio"></canvas></div>
+      <div class="prow ctl"><div class="knobc"><button class="pull" aria-pressed="false">PUXAR</button><button class="kb" data-turn="-1" aria-label="Girar chave para a esquerda">◄</button><div class="dial"><small>CHAVE</small><b class="kpos">OFF</b></div><button class="kb" data-turn="1" aria-label="Girar chave para a direita">►</button></div><button class="mic dockmic" type="button" aria-label="Microfone">MIC <span>ativar</span></button></div>
+      <div class="bezel"><span class="state rstate">Desligado</span><canvas id="lcd" width="400" height="240" aria-label="Tela do rádio"></canvas></div>
       <div class="body">
         <div class="side"><button class="vb" data-vol="1" aria-label="Volume mais">VOL ▲</button><button class="vb" data-vol="-1" aria-label="Volume menos">VOL ▼</button><button class="ptt" id="pttU" data-ptt="1">PTT<small>superior</small></button><button class="ptt low" id="pttL" data-ptt="2">PTT<small>inferior</small></button></div>
         <div id="keys" class="keys" role="group" aria-label="Teclado do rádio"></div>
@@ -131,11 +134,13 @@ body.lit .k b,body.lit .k i,body.lit .k small{color:#ecffcf;text-shadow:0 0 6px 
 <style>
 #scrim{position:fixed;inset:0;background:#0008;z-index:29;display:none}
 body.drawer #scrim{display:block}
-aside{position:fixed;top:0;right:0;bottom:0;width:min(100%,400px);z-index:30;background:#15180f;border-left:1px solid #ffffff14;transform:translateX(102%);transition:transform .25s;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0)}
+aside{position:fixed;top:0;right:0;bottom:0;width:min(calc(100% - 48px),400px);z-index:30;background:#15180f;border-left:1px solid #ffffff14;transform:translateX(102%);transition:transform .25s;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0)}
 body.drawer aside{transform:none}
 .tabs{display:flex;gap:2px;padding:8px;border-bottom:1px solid #ffffff12;align-items:center}
 .tabs button{flex:1;padding:8px 4px;border-radius:8px;font:600 15px 'Barlow Condensed','Arial Narrow',sans-serif;color:var(--ink2);min-height:40px}
 .tabs button[aria-selected=true]{background:var(--olive);color:var(--ink)}
+.tabs .xclose{flex:none;width:44px;min-height:44px;margin-left:4px;border-radius:10px;background:#0006;border:1px solid #ffffff22;color:var(--ink);font-size:20px;padding:0}
+@media(min-width:1180px){.tabs .xclose{display:none}}
 .pane{overflow:auto;padding:14px 16px calc(24px + var(--safe));flex:1;user-select:text;-webkit-user-select:text}
 .pane h2{font:700 24px/1.1 'Barlow Condensed','Arial Narrow',sans-serif;margin:2px 0 6px}
 .pane h3{font:700 17px 'Barlow Condensed','Arial Narrow',sans-serif;margin:18px 0 6px;color:var(--lime)}
@@ -162,7 +167,7 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
 </style>
 <div id="scrim"></div>
 <aside aria-label="Instrução, rede e ajustes">
-  <div class="tabs" role="tablist"><button data-tab="instr" aria-selected="true">Instrução</button><button data-tab="rede" aria-selected="false">Rede</button><button data-tab="ajustes" aria-selected="false">Ajustes</button><button data-tab="sobre" aria-selected="false">Sobre</button></div>
+  <div class="tabs" role="tablist"><button data-tab="instr" aria-selected="true">Instrução</button><button data-tab="rede" aria-selected="false">Rede</button><button data-tab="ajustes" aria-selected="false">Ajustes</button><button data-tab="sobre" aria-selected="false">Sobre</button><button class="xclose" id="drawerClose" aria-label="Fechar e voltar ao rádio">✕</button></div>
   <section class="pane" id="p-instr">
     <h2>Prática de configuração</h2>
     <p>As tarefas se conferem sozinhas, olhando a configuração <b>salva</b> no rádio. Sem SAVE, não conta.</p>
@@ -2174,7 +2179,17 @@ const App = {
     try { history.replaceState(null, '', m === 'panel' ? '#painel' : '#'); } catch (e) {}
     if (m === 'panel') this.fitLcd(); else S3.resize();
   },
-  fitLcd() { const cv = this.lcdCv, w = cv.parentElement.clientWidth, dpr = Math.min(3, window.devicePixelRatio || 1); const sc = Math.max(1, Math.floor(w * dpr / 200)); cv.width = 200 * sc; cv.height = 120 * sc; },
+  // painel cabe na tela sem rolar: o LCD encolhe se faltar altura e o teclado fica com pelo menos 44 px por linha
+  fitLcd() {
+    const cv = this.lcdCv, bz = cv.parentElement, face = bz.parentElement, dpr = Math.min(3, window.devicePixelRatio || 1);
+    const cs = getComputedStyle(face), padV = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), gap = parseFloat(cs.rowGap) || 8;
+    const prow = face.querySelector('.prow').offsetHeight, hint = face.querySelector('.phint'), hh = hint && hint.offsetParent ? hint.offsetHeight + gap : 0;
+    const keysMin = 34 + 3 * 52 + 3 * 8 + 20, bzPad = 18;
+    const availH = face.clientHeight - padV - prow - hh - 2 * gap - keysMin - bzPad;
+    const maxW = bz.clientWidth - bzPad, w = Math.max(150, Math.min(maxW, availH * 200 / 120));
+    cv.style.width = Math.round(w) + 'px'; cv.style.height = Math.round(w * 0.6) + 'px';
+    const sc = Math.max(1, Math.floor(w * dpr / 200)); if (cv.width !== 200 * sc) { cv.width = 200 * sc; cv.height = 120 * sc; }
+  },
   drawPanel() {
     const r = this.r, bl = r.backlight(); if (!this.lcdCv.width) this.fitLcd();
     LCDView.draw(r.render(), this.lcdCv, { backlight: bl, level: r.cfg ? r.cfg.fp.bl : 7, contrast: r.cfg ? r.cfg.fp.con : 6 });
@@ -2201,6 +2216,8 @@ const App = {
     $$('[data-tab]').forEach(b => b.addEventListener('click', () => this.tab(b.dataset.tab)));
     $('#drawerBtn').addEventListener('click', () => this.drawer(!document.body.classList.contains('drawer')));
     $('#scrim').addEventListener('click', () => this.drawer(false));
+    $('#drawerClose').addEventListener('click', () => this.drawer(false));
+    window.addEventListener('popstate', () => { if (this.skipPop) { this.skipPop = false; return; } document.body.classList.remove('drawer'); });
     $('#start').addEventListener('click', () => { Sound.init(); $('#start').hidden = true; store.set('f3sim_seen', 1); });
     Sound.needTap = () => this.needTap();
     $('#tapAudio').addEventListener('click', () => { Sound.init(); if (Sound.ctx) Sound.ctx.resume().catch(() => {}); Sound.tone(1200, 0.08, { type: 'sine', gain: 0.08 }); $('#tapAudio').hidden = true; this._tapShown = false; });
@@ -2226,15 +2243,24 @@ const App = {
     window.addEventListener('keydown', (e) => {
       if (e.target.closest('input,select,textarea')) return; if (e.repeat) { if (e.code === 'Space' || e.key === 'b') e.preventDefault(); return; }
       if (e.code === 'Space') { e.preventDefault(); this.ptt(1, true); return; } if (e.key === 'b' || e.key === 'B') { this.ptt(2, true); return; }
+      if (e.key === 'Escape' && document.body.classList.contains('drawer')) { this.drawer(false); return; }
       const k = map[e.key] || (/^[0-9]$/.test(e.key) ? e.key : null); if (k) { e.preventDefault(); this.key(k); return; }
       if (e.key === '[') this.turn(-1); else if (e.key === ']') this.turn(1); else if (e.key === 'p' || e.key === 'P') this.pull(!this.pulled); else if (e.key === '+' || e.key === '=') this.vol(1); else if (e.key === '-') this.vol(-1);
     });
     window.addEventListener('keyup', (e) => { if (e.code === 'Space') this.ptt(1, false); if (e.key === 'b' || e.key === 'B') this.ptt(2, false); });
     window.addEventListener('resize', () => this.mode === 'panel' && this.fitLcd());
+    if (window.visualViewport) visualViewport.addEventListener('resize', () => this.mode === 'panel' && this.fitLcd());
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.r.tx) this.ptt(this.r.tx.which, false); });
   },
   confirm(msg, yes) { const d = $('#dlg'); $('#dlgMsg').textContent = msg; d.hidden = false; const ok = $('#dlgOk'), no = $('#dlgNo'); const close = () => { d.hidden = true; ok.onclick = no.onclick = null; }; ok.onclick = () => { close(); yes(); }; no.onclick = close; },
-  drawer(v) { document.body.classList.toggle('drawer', v); },
+  // menu lateral: fecha pelo ✕, tocando fora, com Esc ou com o voltar do celular
+  drawer(v) {
+    const open = document.body.classList.contains('drawer'); if (v === open) return;
+    document.body.classList.toggle('drawer', v);
+    if (v) { try { history.pushState({ drawer: 1 }, ''); } catch (e) {} }
+    else if (history.state && history.state.drawer) { this.skipPop = true; history.back(); }
+    if (!v && this.mode === 'panel') setTimeout(() => this.fitLcd(), 50);
+  },
   tab(t) { $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t)); $$('.pane').forEach(p => p.hidden = p.id !== 'p-' + t); },
   toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(this.tt); this.tt = setTimeout(() => t.classList.remove('show'), ms || 4200); },
   // teste local: grava 2 s do microfone e toca de volta pelo alto-falante
@@ -2257,7 +2283,7 @@ const App = {
   sync() {
     const r = this.r, pos = KNOB[r.knob];
     $$('.kpos').forEach(e => e.textContent = pos); $$('.mic').forEach(b => { b.dataset.s = Mic.live() ? 'ok' : (Mic.err ? 'err' : ''); b.querySelector('span').textContent = Mic.live() ? 'pronto' : (Mic.err ? 'bloqueado' : (b.classList.contains('dockmic') ? 'ativar' : 'toque para ativar antes do PTT')); }); $$('.pull').forEach(b => b.setAttribute('aria-pressed', this.pulled));
-    $$('[data-hw]').forEach(b => { const on = r.hw[b.dataset.hw]; b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'instalada' : 'fora'; });
+    $$('[data-hw]').forEach(b => { const on = r.hw[b.dataset.hw]; b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? '✓' : 'fora'; });
     const st = Net.state === 'online' ? 'online' : Net.state; const nh = $('#netHelp'); if (nh) nh.hidden = Net.state !== 'sem conexão';
     $$('.netdot').forEach(e => { e.dataset.s = Net.state; }); $$('.netlbl').forEach(e => e.textContent = st === 'online' ? 'Turma ' + Net.room() + ' · ' + this.peerCount() + ' rádio(s)' : (st === 'indisponível' ? 'Sem internet nesta página' : 'Rede: ' + st));
     $('#btnRepair').disabled = !r.hw.burned;
