@@ -254,7 +254,7 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
     <p>Manual de Operação RF-7800V-HH (10515-0363-4204, Rev. A, 2014) · Manual Técnico RF-7800V-HH, COTER, 1ª Ed., 2018 · Nota de Aula Rádio VHF RF-7800V-HH, ESA, 2021 · Memento de configuração básica, Curso de Comunicações · Instrução de Comunicações Falcon III, CCav ESA.</p>
     <p>Curso de Cavalaria · Escola de Sargentos das Armas · 1º Ten Veiga</p>
     <p style="font-size:13px">© 2026 1º Ten Veiga. Todos os direitos reservados. Simulador de instrução: é proibido copiar, redistribuir ou explorar comercialmente este programa, no todo ou em parte, sem autorização do autor. Harris e Falcon III são marcas da L3Harris, citadas apenas para identificar o equipamento.</p>
-    <p style="font-size:13px">Versão 2.4</p>
+    <p style="font-size:13px">Versão 2.5</p>
   </section>
 </aside>
 
@@ -1980,7 +1980,7 @@ const S3 = {
     this.host = host; this.r = radio; const T = THREE; if (T.ColorManagement) T.ColorManagement.legacyMode = false;
     const rd = this.rd = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
     rd.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); rd.outputEncoding = T.sRGBEncoding; rd.toneMapping = T.ACESFilmicToneMapping; rd.toneMappingExposure = 1.05;
-    rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap;
+    rd.shadowMap.enabled = true; rd.shadowMap.type = T.PCFSoftShadowMap; rd.shadowMap.autoUpdate = false;
     host.appendChild(rd.domElement);
     const sc = this.sc = new T.Scene();
     this.cam = new T.PerspectiveCamera(32, 1, 0.5, 400);
@@ -2035,7 +2035,7 @@ const S3 = {
   smooth(g, crease) {
     const T = THREE; if (crease != null && g.index) { const n = g.toNonIndexed(); g.dispose(); g = n; }
     const p = g.attributes.position, P = p.array, ix = g.index ? g.index.array : null, nt = (ix ? ix.length : p.count) / 3, keys = new Array(p.count), fn = new Float32Array(nt * 3), N = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) keys[i] = Math.round(P[i * 3] * 2000) + '_' + Math.round(P[i * 3 + 1] * 2000) + '_' + Math.round(P[i * 3 + 2] * 2000);
+    for (let i = 0; i < p.count; i++) keys[i] = ((Math.round(P[i * 3] * 1000) + 50000) * 100000 + Math.round(P[i * 3 + 1] * 1000) + 50000) * 100000 + Math.round(P[i * 3 + 2] * 1000) + 50000;   // chave numérica (mais rápida que texto)
     const vi = (t, c) => ix ? ix[t * 3 + c] : t * 3 + c, map = new Map();
     for (let t = 0; t < nt; t++) {
       const a = vi(t, 0) * 3, b = vi(t, 1) * 3, c = vi(t, 2) * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
@@ -2288,7 +2288,7 @@ const S3 = {
     g.globalAlpha = 0.07; g.fillStyle = '#6b5d3a'; for (let x = 8; x < w; x += 7) g.fillRect(x, 8, 1, h - 16); for (let y = 12; y < h; y += 7) g.fillRect(6, y, w - 12, 1); g.globalAlpha = 1;   // trama do tecido
     g.fillStyle = '#17306e'; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 86; const font = (s) => 'italic 700 ' + s + 'px "Segoe Print", "Bradley Hand", "Marker Felt", "Comic Sans MS", cursive';
     g.font = font(fs); while (g.measureText(nm).width > w - 60 && fs > 30) { fs -= 4; g.font = font(fs); }
-    g.save(); g.translate(w / 2, h / 2 + 4); g.rotate(-0.02); g.fillText(nm, 0, 0); g.globalAlpha = 0.5; g.fillText(nm, 1.2, 0.8); g.restore(); this.tapeTex.needsUpdate = true;
+    g.save(); g.translate(w / 2, h / 2 + 4); g.rotate(-0.02); g.fillText(nm, 0, 0); g.globalAlpha = 0.5; g.fillText(nm, 1.2, 0.8); g.restore(); this.tapeTex.needsUpdate = true; this.dirty = true;
   },
   // fumaça e marca de queimado no conector da antena (rádio que transmitiu sem antena)
   smoke(on = true) {
@@ -2297,7 +2297,7 @@ const S3 = {
       const tx = this.tex(128, 128, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(200,200,195,0.9)'); gr.addColorStop(0.5, 'rgba(160,160,155,0.45)'); gr.addColorStop(1, 'rgba(120,120,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
       this.puffs = []; for (let i = 0; i < 48; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; this.radio.add(sp); this.puffs.push({ sp, life: 0 }); }
     }
-    this.smokeT = on ? 9 : 0;
+    this.smokeT = on ? 9 : 0; this.dirty = true;
   },
   animSmoke(dt) {
     const burned = this.r.hw.burned; this.tncMat.color.setHex(burned ? 0x2d241c : 0xb9bbb6); this.tncMat.roughness = burned ? 0.95 : 0.32; this.tncMat.metalness = burned ? 0.2 : 0.85;
@@ -2358,23 +2358,40 @@ const S3 = {
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', (e) => { e.preventDefault(); o.goal = null; o.dist = Math.max(10, Math.min(140, o.dist * (1 + Math.sign(e.deltaY) * 0.08))); }, { passive: false });
   },
-  press(m, axis) { const k = axis === 'x' ? 'x' : 'z'; const z0 = axis === 'x' ? m.userData.x0 : m.userData.z0; m.position[k] = z0 - (axis === 'x' ? -0.12 : 0.12); setTimeout(() => { m.position[k] = z0; }, 120); },
+  press(m, axis) { const k = axis === 'x' ? 'x' : 'z'; const z0 = axis === 'x' ? m.userData.x0 : m.userData.z0; m.position[k] = z0 - (axis === 'x' ? -0.12 : 0.12); m.userData.hold = 1; this.dirty = true; setTimeout(() => { m.position[k] = z0; m.userData.hold = 0; this.dirty = true; }, 120); },
   screenPos(v) { const p = v.clone().project(this.cam), rc = this.rd.domElement.getBoundingClientRect(); return { x: (p.x + 1) / 2 * rc.width, y: (1 - p.y) / 2 * rc.height, z: p.z }; },
-  resize() { const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return; this.rd.setSize(w, h, false); this.rd.domElement.style.width = w + 'px'; this.rd.domElement.style.height = h + 'px'; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); },
+  resize() { const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return; this.rd.setSize(w, h, false); this.rd.domElement.style.width = w + 'px'; this.rd.domElement.style.height = h + 'px'; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.dirty = true; },
+  // assinatura da tela do rádio: só redesenha (e reenvia a textura) quando algum ponto ou a luz mudou
+  lcdSig(L, bl, lv, con) { let h = 2166136261; const b = L.buf; for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 16777619); return (h >>> 0) + '|' + bl.toFixed(2) + '|' + lv + '|' + con; },
+  // Desenha só quando algo muda (câmera, peça, chave, tela do rádio). Parado, o 3D não gasta processador nem bateria.
+  // A sombra só é recalculada quando uma peça se move, e a resolução baixa sozinha se o aparelho não acompanhar.
   loop(t) {
-    requestAnimationFrame(this.loop); if (!this.active) return;
-    const dt = Math.min(0.05, (t - (this.lt || t)) / 1000); this.lt = t; const o = this.orbit;
+    requestAnimationFrame(this.loop); if (!this.active) { this.lastR = 0; return; }
+    const dt = Math.min(0.05, (t - (this.lt || t)) / 1000); this.lt = t; const o = this.orbit, r = this.r; let dirty = !!this.dirty, shadow = false; this.dirty = false;
     if (o.goal) { const k = Math.min(1, dt * 4); o.th += (o.goal.th - o.th) * k; o.ph += (o.goal.ph - o.ph) * k; o.dist += (o.goal.dist - o.dist) * k; o.tgt.lerp(o.goal.tgt, k); if (Math.abs(o.goal.dist - o.dist) < 0.05 && Math.abs(o.goal.th - o.th) < 0.005 && Math.abs(o.goal.ph - o.ph) < 0.005) { if (o.goal.cb) o.goal.cb(); o.goal = null; } }
     if (this.spin && !o.goal) o.th += dt * 0.3;
-    this.cam.position.set(o.tgt.x + o.dist * Math.sin(o.ph) * Math.sin(o.th), o.tgt.y + o.dist * Math.cos(o.ph), o.tgt.z + o.dist * Math.sin(o.ph) * Math.cos(o.th)); this.cam.lookAt(o.tgt);
+    const cs = o.th + '|' + o.ph + '|' + o.dist + '|' + o.tgt.x + '|' + o.tgt.y + '|' + o.tgt.z;
+    if (cs !== this.camSig) { this.camSig = cs; dirty = true; this.cam.position.set(o.tgt.x + o.dist * Math.sin(o.ph) * Math.sin(o.th), o.tgt.y + o.dist * Math.cos(o.ph), o.tgt.z + o.dist * Math.sin(o.ph) * Math.cos(o.th)); this.cam.lookAt(o.tgt); }
     // chave de funções e botões
-    const ang = -this.r.knob / 16 * Math.PI * 2; this.knob.rotation.y += (ang - this.knob.rotation.y) * Math.min(1, dt * 12); this.knob.position.y = this.HR + (App.pulled ? 0.35 : 0);
-    [[this.pttU, 1], [this.pttL, 2]].forEach(([b, w]) => { b.position.x = b.userData.x0 + (this.r.tx && this.r.tx.which === w ? 0.15 : 0); });
-    this.animHW(dt); this.animSmoke(dt);
+    const ang = -r.knob / 16 * Math.PI * 2, kn = this.knob, ky = this.HR + (App.pulled ? 0.35 : 0);
+    if (Math.abs(ang - kn.rotation.y) > 1e-4) { kn.rotation.y += (ang - kn.rotation.y) * Math.min(1, dt * 12); if (Math.abs(ang - kn.rotation.y) < 2e-3) kn.rotation.y = ang; dirty = shadow = true; }
+    if (kn.position.y !== ky) { kn.position.y = ky; dirty = shadow = true; }
+    [[this.pttU, 1], [this.pttL, 2]].forEach(([b, w]) => { const x = b.userData.x0 + (r.tx && r.tx.which === w ? 0.15 : 0); if (b.position.x !== x && !b.userData.hold) { b.position.x = x; dirty = true; } });
+    if (!this.hwInit || this.antK !== this.antGoal || this.batK !== this.batGoal || this.gpsK !== this.gpsGoal || this.capK !== this.capGoal) { this.animHW(dt); this.hwInit = 1; dirty = shadow = true; }
+    const burned = !!r.hw.burned; if (burned || this.smokeT > 0 || this.burnSig !== burned || (this.puffs && this.puffs.some(p => p.life > 0))) { this.animSmoke(dt); this.burnSig = burned; dirty = true; }
     // LCD e luz de fundo
-    const bl = this.r.backlight(); this.lcdMat.emissiveIntensity = 0.15 + bl * 0.55; this.lcdMat.color.setScalar(0.7);
-    if (!this.lastLcd || t - this.lastLcd > 66) { this.lastLcd = t; LCDView.draw(this.r.render(), this.lcdCanvas, { backlight: bl, level: this.r.cfg ? this.r.cfg.fp.bl : 7, contrast: this.r.cfg ? this.r.cfg.fp.con : 6 }); this.lcdTex.needsUpdate = true; }
-    this.keyGlow.forEach((m) => { m.emissiveIntensity = bl * m.userData.gl; });
+    if (!this.lastLcd || t - this.lastLcd > 66) {
+      this.lastLcd = t; const bl = r.backlight(), lv = r.cfg ? r.cfg.fp.bl : 7, con = r.cfg ? r.cfg.fp.con : 6, L = r.render(), sg = this.lcdSig(L, bl, lv, con);
+      if (sg !== this.lcdS) { this.lcdS = sg; this.lcdMat.emissiveIntensity = 0.15 + bl * 0.55; this.lcdMat.color.setScalar(0.7); LCDView.draw(L, this.lcdCanvas, { backlight: bl, level: lv, contrast: con }); this.lcdTex.needsUpdate = true; this.keyGlow.forEach((m) => { m.emissiveIntensity = bl * m.userData.gl; }); dirty = true; }
+    }
+    if (!dirty) return;
+    if (shadow || !this.shadowOk) { this.rd.shadowMap.needsUpdate = true; this.shadowOk = 1; }
+    // resolução adaptativa: mede só enquanto desenha em sequência (girando o modelo, por exemplo)
+    if (this.lastR && t - this.lastR < 120) {
+      this.ft = this.ft ? this.ft * 0.9 + (t - this.lastR) * 0.1 : t - this.lastR; this.fn = (this.fn || 0) + 1;
+      if (this.fn > 30) { const pr = this.rd.getPixelRatio(), mx = Math.min(this.prCap || 2, 2, window.devicePixelRatio || 1); if (this.ft > 30 && pr > 1) { this.prCap = Math.max(1, pr - 0.25); this.rd.setPixelRatio(this.prCap); this.resize(); this.fn = 0; this.ft = 0; } else if (this.ft < 18 && pr < mx) { this.rd.setPixelRatio(Math.min(mx, pr + 0.25)); this.resize(); this.fn = 0; } }
+    } else this.fn = 0;
+    this.lastR = t;
     this.rd.render(this.sc, this.cam);
     App.updateLabels && App.updateLabels();
   }
@@ -2752,8 +2769,9 @@ const App = {
     const sc = Math.max(1, Math.floor(w * dpr / 200)); if (cv.width !== 200 * sc) { cv.width = 200 * sc; cv.height = 120 * sc; }
   },
   drawPanel() {
-    const r = this.r, bl = r.backlight(); if (!this.lcdCv.width) this.fitLcd();
-    LCDView.draw(r.render(), this.lcdCv, { backlight: bl, level: r.cfg ? r.cfg.fp.bl : 7, contrast: r.cfg ? r.cfg.fp.con : 6 });
+    const t = performance.now(); if (this.lcdT && t - this.lcdT < 62) return; this.lcdT = t;   // 15 quadros por segundo bastam para a tela do rádio
+    const r = this.r, bl = r.backlight(), lv = r.cfg ? r.cfg.fp.bl : 7, con = r.cfg ? r.cfg.fp.con : 6; if (!this.lcdCv.width) this.fitLcd();
+    const L = r.render(), sg = S3.lcdSig(L, bl, lv, con) + '|' + this.lcdCv.width; if (sg !== this.lcdS) { this.lcdS = sg; LCDView.draw(L, this.lcdCv, { backlight: bl, level: lv, contrast: con }); }
     document.body.classList.toggle('lit', bl > 0.3);
     $('#pttU').classList.toggle('on', !!(r.tx && r.tx.which === 1)); $('#pttL').classList.toggle('on', !!(r.tx && r.tx.which === 2));
   },
@@ -2772,7 +2790,7 @@ const App = {
     $$('[data-go]').forEach(b => b.addEventListener('click', () => this.go(b.dataset.go)));
     $$('[data-view]').forEach(b => b.addEventListener('click', () => S3.view(b.dataset.view)));
     $$('[data-hw]').forEach(b => b.addEventListener('click', () => this.toggleHW(b.dataset.hw)));
-    $('#tglLabels').addEventListener('click', (e) => { this.showLabels = !this.showLabels; e.currentTarget.setAttribute('aria-pressed', this.showLabels); $('#labels').hidden = !this.showLabels; });
+    $('#tglLabels').addEventListener('click', (e) => { this.showLabels = !this.showLabels; e.currentTarget.setAttribute('aria-pressed', this.showLabels); $('#labels').hidden = !this.showLabels; S3.dirty = true; });
     $$('[data-tab]').forEach(b => b.addEventListener('click', () => this.tab(b.dataset.tab)));
     $('#drawerBtn').addEventListener('click', () => this.drawer(!document.body.classList.contains('drawer')));
     $('#scrim').addEventListener('click', () => this.drawer(false));
@@ -2820,12 +2838,12 @@ const App = {
   // menu lateral: fecha pelo ✕, tocando fora, com Esc ou com o voltar do celular
   drawer(v) {
     const open = document.body.classList.contains('drawer'); if (v === open) return;
-    document.body.classList.toggle('drawer', v);
+    document.body.classList.toggle('drawer', v); if (v) this.renderNet();
     if (v) { try { history.pushState({ drawer: 1 }, ''); } catch (e) {} }
     else if (history.state && history.state.drawer) { this.skipPop = true; history.back(); }
     if (!v && this.mode === 'panel') setTimeout(() => this.fitLcd(), 50);
   },
-  tab(t) { $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t)); $$('.pane').forEach(p => p.hidden = p.id !== 'p-' + t); },
+  tab(t) { $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t)); $$('.pane').forEach(p => p.hidden = p.id !== 'p-' + t); this.renderNet(); },
   toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(this.tt); this.tt = setTimeout(() => t.classList.remove('show'), ms || 4200); },
   // teste local: grava 2 s do microfone e toca de volta pelo alto-falante
   async selfTest() {
@@ -2866,7 +2884,8 @@ const App = {
   },
   // ---------- rede / instrutor ----------
   renderNet() {
-    if (!$('#peerList')) return; const t = Date.now(), r = this.r;
+    if (!$('#peerList') || !document.body.classList.contains('drawer') || $('#p-rede').hidden) return;   // só com a aba Rede aberta
+    const t = Date.now(), r = this.r;
     const me = r.on ? { nm: r.cfg.rname, al: this.settings.nome, on: true, net: r.net().name, ct: r.net().crypto, tr: r.net().transec, f: r.net().transec === 'FIXED FREQ' ? fmtF(r.net().tx) : (r.net().txHop || r.net().hop || '-'), voc: r.net().voc, bps: r.net().bps, kh: (() => { const k = r.keyOf(r.net()); return k ? sha256hex(k.alg + ':' + k.tek).slice(0, 6).toUpperCase() : ''; })(), me: 1 } : { nm: 'Este rádio', on: false, me: 1 };
     const list = [me].concat(this.chanPeers()); if (Net.ecoOn() && r.on) list.push(Net.ecoInfo(me));
     this.renderPos();
