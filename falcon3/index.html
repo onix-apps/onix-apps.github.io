@@ -210,7 +210,7 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
   <section class="pane" id="p-rede" hidden>
     <h2>Falar com outro aluno</h2>
     <p>Não há turma nem sala: como no rádio real, quem está na mesma frequência (ou hopset) cai no mesmo canal. Para se ouvirem, os rádios precisam estar configurados iguais: frequência ou hopset, CT ou PT, chave, vocoder e BIT RATE. Tudo trafega cifrado; em CT, só abre com a mesma chave (TEK).</p>
-    <div class="kv" style="margin-top:10px"><span>Situação</span><b class="netlbl">-</b><span hidden>Servidor</span><b id="brokerLbl" hidden>-</b></div>
+    <div class="kv" style="margin-top:10px"><span>Situação</span><b class="netlbl">-</b><span>Servidores ligados</span><b id="brokerLbl">-</b><span>Versão</span><b>2.5.1</b></div>
     <p id="netHelp" hidden style="color:#e8b07a">Sem conexão com o servidor. Dentro do Claude esta página não acessa a internet nem o microfone: para falar entre rádios, abra o simulador pelo site (GitHub Pages) ou pelo arquivo no navegador. Em rede de quartel, o firewall pode bloquear: teste no 4G.</p>
     <h3>Rádios no seu canal</h3>
     <p>Aparecem os rádios ligados na mesma frequência (ou hopset) que o seu. Mesma cor = configuração igual, se ouvem. Cor diferente: confira CT/PT, chave, vocoder e BIT RATE.</p>
@@ -254,7 +254,7 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
     <p>Manual de Operação RF-7800V-HH (10515-0363-4204, Rev. A, 2014) · Manual Técnico RF-7800V-HH, COTER, 1ª Ed., 2018 · Nota de Aula Rádio VHF RF-7800V-HH, ESA, 2021 · Memento de configuração básica, Curso de Comunicações · Instrução de Comunicações Falcon III, CCav ESA.</p>
     <p>Curso de Cavalaria · Escola de Sargentos das Armas · 1º Ten Veiga</p>
     <p style="font-size:13px">© 2026 1º Ten Veiga. Todos os direitos reservados. Simulador de instrução: é proibido copiar, redistribuir ou explorar comercialmente este programa, no todo ou em parte, sem autorização do autor. Harris e Falcon III são marcas da L3Harris, citadas apenas para identificar o equipamento.</p>
-    <p style="font-size:13px">Versão 2.5</p>
+    <p style="font-size:13px">Versão 2.5.1</p>
   </section>
 </aside>
 
@@ -1790,25 +1790,35 @@ const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884
 // Em CT a voz e as mensagens levam ainda a cifra da TEK por dentro: sem a mesma chave, não abre.
 const Net = {
   r: null, cli: null, state: 'off', bi: 0, subs: new Set(), id: Math.random().toString(36).slice(2, 10), peers: {}, log: [], onUpdate: null, txs: null, enabled: true,
-  NS: 'f3s2/', ch: {}, rxMap: {}, flood: {}, q: Promise.resolve(), txq: Promise.resolve(),
+  NS: 'f3s2/', ch: {}, rxMap: {}, flood: {}, q: Promise.resolve(), txq: Promise.resolve(), seen: new Set(),
   chan(t) { return this.ch[t] || (this.ch[t] = { t, topic: this.NS + sha256hex('f3sim canal|' + t).slice(0, 32), key: { alg: 'F3AR', tek: sha256hex('f3sim transporte|' + t) } }); },
   async seal(c, obj) { return Crypt.enc(c.key, new TextEncoder().encode(JSON.stringify(obj))); },
   // publica em ordem (a cifra é assíncrona; a fila mantém a sequência dos blocos de voz)
   send(c, obj) { const cli = this.cli; this.txq = this.txq.then(async () => { const d = await this.seal(c, obj); if (cli === this.cli && cli && cli.ok) cli.pub(c.topic, d); }).catch(() => {}); return this.txq; },
   start(r) { this.r = r; if (!this.enabled) return; this.connect(); setInterval(() => this.presence(), 5000); },
   brokers() { return App.settings.broker ? [App.settings.broker] : BROKERS; },   // "broker" só existe para os testes locais; não há campo na tela
+  // Liga-se a TODOS os servidores públicos ao mesmo tempo: publica em todos e ouve de todos (os repetidos são
+  // descartados). Antes cada aparelho ficava no primeiro servidor que respondesse; se dois celulares caíam em
+  // servidores diferentes (rede, operadora, bloqueio), não se ouviam, mesmo configurados iguais.
   connect() {
     if (!this.enabled || typeof WebSocket === 'undefined') { this.state = 'indisponível'; this.upd(); return; }
-    const list = this.brokers(), url = list[this.bi % list.length]; this.state = 'conectando'; this.url = url; this.upd();
-    const cli = new MQTT(url, 'f3-' + this.id + '-' + (Date.now() % 1e6), {
-      open: () => { this.state = 'online'; this.fails = 0; this.subs.clear(); this.resub(); this.presence(); this.upd(); },
-      close: () => { if (this.cli !== cli) return; this.fails = (this.fails || 0) + 1; this.state = this.fails >= this.brokers().length * 2 ? 'sem conexão' : 'offline'; this.upd(); this.bi++; setTimeout(() => this.connect(), this.fails > 6 ? 30000 : Math.min(15000, 1500 * this.fails)); },
+    const list = this.brokers(); this.state = 'conectando'; this.fails = 0; this.upd();
+    const M = this.cli = { c: list.map(() => null), n: list.length, dead: false, live() { return this.c.filter(x => x && x.ok); }, get ok() { return this.live().length > 0; },
+      pub(t, d) { this.live().forEach(x => x.pub(t, d)); }, sub(t) { this.live().forEach(x => x.sub(t)); }, unsub(t) { this.live().forEach(x => x.unsub(t)); }, close() { this.dead = true; this.c.forEach(x => x && x.close()); } };
+    list.forEach((url, k) => this.link(M, url, k, 0));
+  },
+  link(M, url, k, fails) {
+    if (M.dead || this.cli !== M) return;
+    const c = new MQTT(url, 'f3-' + this.id + '-' + k + '-' + (Date.now() % 1e6), {
+      open: () => { if (M.dead || this.cli !== M) return; fails = 0; this.subs.forEach(t => c.sub(t)); this.state = 'online'; this.resub(); this.presence(); this.upd(); },
+      close: () => { if (M.dead || this.cli !== M || M.c[k] !== c) return; M.c[k] = null; this.fails = (this.fails || 0) + 1; if (!M.ok) this.state = this.fails >= M.n * 2 ? 'sem conexão' : 'offline'; this.upd(); setTimeout(() => this.link(M, url, k, fails + 1), Math.min(30000, 2000 * (fails + 1))); },
       msg: (t, p) => { this.q = this.q.then(() => this.onMsg(t, p)).catch(() => {}); }
     });
-    this.cli = cli; cli.connect();
-    setTimeout(() => { if (this.cli === cli && !cli.ok) { cli.close(); } }, 7000);
+    c.url = url; M.c[k] = c; c.connect();
+    setTimeout(() => { if (M.c[k] === c && !c.ok) c.close(); }, 9000);
   },
-  reconnect() { this.bi = 0; this.fails = 0; if (this.cli) { const c = this.cli; this.cli = null; c.close(); } this.subs.clear(); this.connect(); },
+  links() { return this.cli && this.cli.live ? this.cli.live().length + ' de ' + this.cli.n : '-'; },
+  reconnect() { this.fails = 0; if (this.cli) { const c = this.cli; this.cli = null; c.close(); } this.subs.clear(); this.connect(); },
   upd() { this.onUpdate && this.onUpdate(); },
   // inscrições conforme as redes que o rádio escuta
   resub() {
@@ -1816,7 +1826,8 @@ const Net = {
     const want = new Set(); this.rxMap = {};
     this.r.listenNets().forEach(n => { const t = this.r.topicOf(n, 'rx'); if (!t) return; const c = this.chan(t); want.add(c.topic); this.rxMap[c.topic] = c; });
     this.subs.forEach(t => { if (!want.has(t)) { this.cli.unsub(t); this.subs.delete(t); } });
-    want.forEach(t => { if (!this.subs.has(t)) { this.cli.sub(t); this.subs.add(t); } });
+    let novo = false; want.forEach(t => { if (!this.subs.has(t)) { this.cli.sub(t); this.subs.add(t); novo = true; } });
+    if (novo) setTimeout(() => this.presence(), 400);   // ao entrar num canal, anuncia-se logo (sem esperar o ciclo de 5 s)
   },
   // presença: só no canal em que o rádio transmite e só com o rádio ligado (rádio desligado não aparece para ninguém)
   presence() {
@@ -1945,6 +1956,7 @@ const Net = {
   },
   async handle(c, p) {
     if (!p || typeof p !== 'object' || typeof p.src !== 'string' || p.src.length > 24 || p.src === this.id) return;
+    if (p.k !== 'p') { const dk = p.src + '|' + p.id + '|' + p.k + '|' + (p.s == null ? '' : p.s); if (this.seen.has(dk)) return; this.seen.add(dk); if (this.seen.size > 800) this.seen = new Set([...this.seen].slice(-400)); }   // o mesmo pacote chega por mais de um servidor
     const now = Date.now(), fl = this.flood[p.src] || (this.flood[p.src] = { t: now, n: 0 }); if (now - fl.t > 2000) { fl.t = now; fl.n = 0; } if (++fl.n > 60) return;
     if (Object.keys(this.flood).length > 300) this.flood = {};
     p.nm = String(p.nm == null ? '?' : p.nm).slice(0, 20);
@@ -2895,7 +2907,7 @@ const App = {
     $('#peerList').innerHTML = list.map(p => { const s = sigOf(p); if (s && groups[s] > 1 && gi[s] == null) gi[s] = pal[n++ % pal.length]; const col = gi[s];
       return `<tr${p.me ? ' class="me"' : ''}><td>${col ? `<i class="sw" style="background:${col}"></i>` : '<i class="sw"></i>'}${esc(p.nm)}${p.al ? '<br><small>' + esc(p.al) + '</small>' : ''}</td><td>${p.on ? esc(p.net) : 'desligado'}</td><td class="num">${p.on ? esc(p.f) : ''}</td><td>${p.on ? esc(p.ct) + (p.kh ? ' <small>' + esc(p.kh) + '</small>' : '') : ''}</td><td>${p.on ? esc(p.voc + ' ' + p.bps) : ''}</td></tr>`; }).join('');
     $('#netLog').innerHTML = Net.log.slice(0, 12).map(e => `<li><time>${e.t.toTimeString().slice(0, 8)}</time> ${e.dir === 'TX' ? '⬆' : '⬇'} <b>${esc(e.net)}</b> ${e.dir === 'RX' ? 'de ' + esc(e.from || '?') + ': ' + esc(({ analog: 'voz recebida (analógica)', digital: 'voz recebida (digital)', override: 'voz em claro numa rede CT', muted: 'sinal, mas squelch fechado', noise: 'só ruído', none: 'sinal sem sincronismo', carrier: 'portadora sem voz', msg: 'mensagem de texto recebida' })[e.res] || e.res) + (e.why && e.why.length ? '<br><small>' + esc(e.why.join('; ')) + '</small>' : '') : esc(e.txt || '')}</li>`).join('') || '<li class="empty">Nada transmitido ou recebido ainda.</li>';
-    $('#brokerLbl').textContent = Net.url ? Net.url.replace('wss://', '').split('/')[0] : '-';
+    $('#brokerLbl').textContent = Net.links();
   },
   // ---------- posições recebidas (rastreamento, como os rádios usados de "spot") ----------
   renderPos() {
