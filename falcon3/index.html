@@ -44,9 +44,20 @@ header{position:fixed;inset:0 0 auto 0;height:52px;padding:0 10px;padding-top:en
   <div class="chip"><i class="netdot"></i><span class="netlbl">Rede: conectando</span></div>
   <button class="icob" id="drawerBtn" aria-label="Abrir instrução e ajustes">☰</button>
 </header>
+<div id="coach" hidden role="status" aria-live="polite"><div class="coh"><b id="coT"></b><span id="coN"></span><button id="coNext" hidden>Próxima ▸</button><button id="coSkip">Pular</button><button id="coX" aria-label="Sair do tutorial">✕</button></div><p id="coMsg"></p><p id="coHint"></p></div>
 
 <style>
-main{position:fixed;inset:52px 0 0 0}
+main{position:fixed;inset:calc(52px + var(--coach,0px)) 0 0 0}
+#coach{position:fixed;left:0;right:0;top:52px;z-index:19;background:#10130bf5;border-bottom:2px solid var(--lime);padding:7px 12px 9px;display:grid;gap:3px;box-shadow:0 6px 18px #0008}
+#coach[hidden]{display:none}
+.coh{display:flex;align-items:center;gap:6px;font:600 13px 'Barlow Condensed','Arial Narrow',sans-serif;color:var(--lime);letter-spacing:.04em;text-transform:uppercase}
+.coh b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.coh span{color:var(--ink2)}
+.coh button{background:#ffffff16;border-radius:8px;padding:3px 10px;min-height:32px;color:var(--ink);font:600 13px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.03em}
+.coh #coNext{background:var(--lime);color:#18200a}
+#coMsg{margin:0;font-size:15px;line-height:1.3;color:var(--ink)}
+#coHint{margin:0;font-size:14px;line-height:1.3;color:#d9f59a;font-weight:500}#coHint::before{content:'▶ '}
+.coach-hi{outline:3px solid var(--lime)!important;outline-offset:2px;animation:coachP 1.1s ease-in-out infinite;z-index:3}
+@keyframes coachP{50%{outline-color:#fff;box-shadow:0 0 0 5px #b6e24a55,0 0 20px #b6e24a}}
 #v3d{position:absolute;inset:0}
 #v3d canvas{display:block;touch-action:none}
 body[data-mode="panel"] #v3d,body[data-mode="3d"] #vpanel{visibility:hidden;pointer-events:none}
@@ -60,6 +71,7 @@ body[data-mode="panel"] #v3d,body[data-mode="3d"] #vpanel{visibility:hidden;poin
 .lab{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--orange);color:#fff;font:700 13px 'Barlow Condensed','Arial Narrow',sans-serif;border:2px solid #fff;box-shadow:0 2px 8px #0008;pointer-events:auto}
 #partInfo{position:absolute;left:10px;right:10px;bottom:calc(150px + var(--safe));z-index:6;background:#11140de6;border-left:4px solid var(--orange);padding:10px 12px;border-radius:0 10px 10px 0;max-width:520px;font-size:15px}
 .cta{position:absolute;right:12px;bottom:calc(144px + var(--safe));z-index:6;background:var(--lime);color:#18200a;font:700 16px 'Barlow Condensed','Arial Narrow',sans-serif;padding:10px 16px;border-radius:14px;box-shadow:0 6px 20px #0008;min-height:46px}
+.ctaT{right:auto;left:12px;background:#11140de6;color:var(--ink);border:1px solid #ffffff2a}body.tut .ctaT{display:none}
 .dock{position:absolute;left:0;right:0;bottom:0;z-index:6;padding:16px 10px calc(10px + var(--safe));display:flex;flex-direction:column;gap:8px;background:linear-gradient(#0000,#0b0d08f2 22%)}
 .drow{display:flex;gap:8px;align-items:stretch}.drow .ptt{flex:1;min-height:52px;font-size:17px}.drow .ptt small{font-size:12px}
 @media(min-width:760px){.dock{flex-direction:row;padding-top:10px}.drow:first-child{flex:1.3}.drow:last-child{flex:1}.cta{bottom:calc(86px + var(--safe))}#partInfo{bottom:calc(96px + var(--safe))}}
@@ -73,7 +85,7 @@ body[data-mode="panel"] #v3d,body[data-mode="3d"] #vpanel{visibility:hidden;poin
     <div class="ov hwbar" role="group" aria-label="Montagem"><button class="pill" data-hw="antenna">Antena <span>instalada</span></button><button class="pill" data-hw="battery">Bateria <span>instalada</span></button><button class="pill" data-hw="gps">GPS <span>instalada</span></button></div>
     <div id="labels" hidden></div>
     <div id="partInfo" hidden></div>
-    <button class="cta" data-go="panel">Abrir painel ▸</button>
+    <button class="cta" data-go="panel">Abrir painel ▸</button><button class="cta ctaT" id="ctaTut">Tutorial</button>
     <div class="dock ctl">
       <div class="drow"><div class="knobc"><button class="pull" aria-pressed="false">PUXAR</button><button class="kb" data-turn="-1" aria-label="Girar chave para a esquerda">◄</button><div class="dial"><small>CHAVE</small><b class="kpos">OFF</b></div><button class="kb" data-turn="1" aria-label="Girar chave para a direita">►</button></div><button class="mic dockmic" type="button" aria-label="Microfone">MIC <span>ativar</span></button></div>
       <div class="drow"><button class="ptt" data-ptt="1">PTT<small>superior</small></button><button class="ptt" data-ptt="2">PTT<small>inferior</small></button></div>
@@ -169,8 +181,12 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
 <aside aria-label="Instrução, rede e ajustes">
   <div class="tabs" role="tablist"><button data-tab="instr" aria-selected="true">Instrução</button><button data-tab="rede" aria-selected="false">Rede</button><button data-tab="ajustes" aria-selected="false">Ajustes</button><button data-tab="sobre" aria-selected="false">Sobre</button><button class="xclose" id="drawerClose" aria-label="Fechar e voltar ao rádio">✕</button></div>
   <section class="pane" id="p-instr">
-    <h2>Prática de configuração</h2>
-    <p>As tarefas se conferem sozinhas, olhando a configuração <b>salva</b> no rádio. Sem SAVE, não conta.</p>
+    <h2>Tutorial guiado</h2>
+    <p>Escolha um procedimento. O simulador mostra cada passo, destaca a tecla certa e confere o que você fez.</p>
+    <p id="lessonCount" style="font-size:13px"></p>
+    <ol class="tl" id="lessonList"></ol>
+    <h2 style="margin-top:24px">Prática livre</h2>
+    <p>Sem ajuda na tela: as tarefas se conferem sozinhas, olhando a configuração <b>salva</b> no rádio. Sem SAVE, não conta.</p>
     <div class="bar"><i id="taskBar"></i></div><p id="taskCount">0 de 14</p>
     <ol class="tl" id="taskList"></ol>
     <label class="toggle"><input type="checkbox" id="tglDicas"> Mostrar botões de dica</label>
@@ -178,23 +194,22 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
   </section>
   <section class="pane" id="p-rede" hidden>
     <h2>Falar com outro aluno</h2>
-    <p>Rádios na mesma turma se ouvem quando estão configurados iguais: frequência (ou hopset), CT ou PT, chave, vocoder e BIT RATE. Em CT a voz vai cifrada com a chave do aluno.</p>
-    <form id="netForm"><label class="f" for="fNome">Seu nome (aparece na lista do instrutor)</label><input id="fNome" maxlength="24" autocomplete="off" placeholder="Ex.: Al Silva">
-      <label class="f" for="fTurma">Código da turma</label><input id="fTurma" maxlength="16" autocomplete="off" placeholder="CCAV">
-      <label class="f" for="fBroker">Servidor</label><select id="fBroker"><option value="">Automático</option><option value="wss://broker.emqx.io:8084/mqtt">EMQX</option><option value="wss://broker.hivemq.com:8884/mqtt">HiveMQ</option><option value="wss://test.mosquitto.org:8081/mqtt">Mosquitto</option></select>
-      <button class="btn" type="submit">Conectar</button></form>
-    <div class="kv" style="margin-top:10px"><span>Situação</span><b class="netlbl">-</b><span>Servidor</span><b id="brokerLbl">-</b></div>
+    <p>Não há turma nem sala: como no rádio real, quem está na mesma frequência (ou hopset) cai no mesmo canal. Para se ouvirem, os rádios precisam estar configurados iguais: frequência ou hopset, CT ou PT, chave, vocoder e BIT RATE. Tudo trafega cifrado; em CT, só abre com a mesma chave (TEK).</p>
+    <div class="kv" style="margin-top:10px"><span>Situação</span><b class="netlbl">-</b><span hidden>Servidor</span><b id="brokerLbl" hidden>-</b></div>
     <p id="netHelp" hidden style="color:#e8b07a">Sem conexão com o servidor. Dentro do Claude esta página não acessa a internet nem o microfone: para falar entre rádios, abra o simulador pelo site (GitHub Pages) ou pelo arquivo no navegador. Em rede de quartel, o firewall pode bloquear: teste no 4G.</p>
+    <h3>Rádios no seu canal</h3>
+    <p>Aparecem os rádios ligados na mesma frequência (ou hopset) que o seu. Mesma cor = configuração igual, se ouvem. Cor diferente: confira CT/PT, chave, vocoder e BIT RATE.</p>
+    <div style="overflow-x:auto"><table><thead><tr><th>Rádio</th><th>Rede</th><th>Freq/hopset</th><th>Cripto</th><th>Voz</th></tr></thead><tbody id="peerList"></tbody></table></div>
+    <h3>Registro de escuta</h3>
+    <ul class="log" id="netLog"></ul>
     <h3>Testar som e microfone</h3>
     <p>Grava 2 segundos e toca de volta neste aparelho. Use quando o colega vê o sinal mas não ouve a voz.</p>
     <button class="btn" id="btnTest" type="button">Testar som e microfone</button>
     <div class="bar"><i id="testLvl"></i></div><p id="testOut" style="font-size:14px"></p>
-    <h3>Rádios da turma</h3>
-    <p>Mesma cor = mesma configuração de rede. Serve ao instrutor para conferir a turma.</p>
-    <div style="overflow-x:auto"><table><thead><tr><th>Rádio</th><th>Rede</th><th>Freq/hopset</th><th>Cripto</th><th>Voz</th></tr></thead><tbody id="peerList"></tbody></table></div>
-    <h3>Registro de escuta</h3>
-    <ul class="log" id="netLog"></ul>
-    <p style="font-size:13px">A voz passa por um servidor público de mensagens. Use só para instrução, nunca para tráfego real.</p>
+    <h3>Identificação</h3>
+    <form id="netForm"><label class="f" for="fNome">Seu nome (ajuda a identificar quem está no canal)</label><input id="fNome" maxlength="24" autocomplete="off" placeholder="Ex.: Al Silva">
+      <button class="btn" type="submit">Salvar nome</button></form>
+    <p style="font-size:13px">A voz e as mensagens passam cifradas por um servidor público. Mesmo assim, use só para instrução, nunca para tráfego real.</p>
   </section>
   <section class="pane" id="p-ajustes" hidden>
     <h2>Ajustes do simulador</h2>
@@ -217,7 +232,7 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
 </aside>
 
 <style>
-#toast{position:fixed;left:50%;top:64px;transform:translate(-50%,-20px);opacity:0;z-index:40;background:#0e100bf2;border:1px solid #ffffff20;padding:10px 14px;border-radius:12px;max-width:min(92vw,460px);font-size:15px;transition:.25s;pointer-events:none;text-align:center}
+#toast{position:fixed;left:50%;top:calc(64px + var(--coach,0px));transform:translate(-50%,-20px);opacity:0;z-index:40;background:#0e100bf2;border:1px solid #ffffff20;padding:10px 14px;border-radius:12px;max-width:min(92vw,460px);font-size:15px;transition:.25s;pointer-events:none;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .modal{position:fixed;inset:0;z-index:50;background:#000a;display:grid;place-items:center;padding:20px}
 .modal[hidden]{display:none}
@@ -232,8 +247,8 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
 <div class="modal" id="start"><div class="card">
   <h2>Simulador Falcon III</h2>
   <p style="color:var(--ink2)">Rádio RF-7800V-HH para praticar como no real.</p>
-  <ul><li>Monte o rádio na vista 3D: antena primeiro, bateria por último.</li><li>Puxe e gire a chave para ligar. Em <b>Painel</b>, a tela do celular vira a face do rádio.</li><li>Configure redes, chaves, salto e PTT duplo. Sempre SAVE.</li><li>Na aba Rede, fale com um colega configurado igual. No iPhone, tire do modo silencioso.</li></ul>
-  <button class="btn" id="startBtn" onclick="document.getElementById('start').hidden=true">Começar</button>
+  <ul><li><b>3D</b>: monte o rádio (antena primeiro, bateria por último) e conheça as partes.</li><li><b>Painel</b>: a tela do celular vira a face do rádio, com LCD, teclado e PTT.</li><li><b>Tutorial</b> (menu ☰): passo a passo que destaca a tecla certa e confere o que você fez.</li><li>Para falar com um colega basta os dois rádios estarem com a rede igual. No iPhone, tire do modo silencioso.</li></ul>
+  <button class="btn" id="startTut" style="background:var(--lime);color:#18200a">Fazer o tutorial</button><button class="btn alt" id="startBtn">Explorar por conta</button>
 </div></div>
 <script>
 /* three.js r149 (MIT) */
@@ -1179,11 +1194,43 @@ class HomeScr extends Scr {
     else if (f === 'MSG') r.push(newMsgMenu(r));
   }
 }
+// Posição do GPS: a real, pela localização do aparelho (o navegador pede permissão na primeira vez que a tela
+// NAVIGATION ou um envio de posição precisa dela). Sem permissão ou sem sinal, vale a posição simulada (ESA).
+const Geo = {
+  pos: null, state: '', t: 0, SIM: { lat: -21.6983, lon: -45.2550, alt: 905 },
+  poll() {
+    const t = Date.now(); if (this.state === 'asking' || this.state === 'denied' || t - this.t < 20000) return;
+    this.t = t; if (!navigator.geolocation) { this.state = 'denied'; return; }
+    if (!this.pos) { this.state = 'asking'; this.t0 = t; if (!this.told) { this.told = 1; try { App.toast('GPS: permita a localização para o rádio mostrar a posição real deste aparelho.', 6000); } catch (e) {} } }
+    try { navigator.geolocation.getCurrentPosition(
+      (p) => { this.pos = { lat: p.coords.latitude, lon: p.coords.longitude, alt: p.coords.altitude, acc: p.coords.accuracy }; this.state = 'ok'; },
+      (e) => { if (this.pos) return; this.state = e && e.code === 1 ? 'denied' : ''; if (!this.warned) { this.warned = 1; try { App.toast('Sem acesso à localização: o GPS do rádio mostra a posição simulada.', 6000); } catch (x) {} } },
+      { enableHighAccuracy: true, maximumAge: 30000, timeout: 12000 }); } catch (e) { this.state = 'denied'; }
+  },
+  searching() { return this.state === 'asking' && Date.now() - this.t0 < 12000; },
+  cur() { return this.pos || this.SIM; },
+  dm(v, w) { const a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60; let ms = m.toFixed(1), dd = d; if (ms === '60.0') { ms = '0.0'; dd++; } return String(dd).padStart(w, '0') + ' ' + ms.padStart(4, '0'); },
+  latlon() { const p = this.cur(); return [this.dm(p.lat, 2) + (p.lat < 0 ? 'S' : 'N'), this.dm(p.lon, 3) + (p.lon < 0 ? 'W' : 'E')]; },
+  utm() {
+    const p = this.cur(), a = 6378137, f = 1 / 298.257223563, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2), rad = Math.PI / 180;
+    const zone = Math.min(60, Math.floor((p.lon + 180) / 6) + 1), lon0 = (zone - 1) * 6 - 177, ph = p.lat * rad, la = (p.lon - lon0) * rad, sn = Math.sin(ph), cs = Math.cos(ph), tn = Math.tan(ph);
+    const N = a / Math.sqrt(1 - e2 * sn * sn), T = tn * tn, C = ep2 * cs * cs, A = cs * la;
+    const M = a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256) * ph - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * ph) + (15 * e2 * e2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * ph) - (35 * e2 ** 3 / 3072) * Math.sin(6 * ph));
+    const E = k0 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A ** 5 / 120) + 500000;
+    let Nn = k0 * (M + N * tn * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720)); if (p.lat < 0) Nn += 10000000;
+    return { zone, band: 'CDEFGHJKLMNPQRSTUVWXX'[Math.max(0, Math.min(20, Math.floor((p.lat + 80) / 8)))], E, N: Nn };
+  },
+  mgrs() { const u = this.utm(), col = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'][(u.zone - 1) % 3][Math.max(0, Math.min(7, Math.floor(u.E / 100000) - 1))], row = 'ABCDEFGHJKLMNPQRSTUV'[(Math.floor(u.N / 100000) + (u.zone % 2 ? 0 : 5)) % 20], d = (v) => String(Math.floor(v % 100000)).padStart(5, '0'); return String(u.zone).padStart(2, '0') + u.band + ' ' + col + row + ' ' + d(u.E) + ' ' + d(u.N); },
+  // texto curto para mensagens e alertas, no formato escolhido em PGM > NAVIGATION
+  loc(fmt) { if (fmt === 'MGRS') return this.mgrs(); if (fmt === 'UTM') { const u = this.utm(); return String(u.zone).padStart(2, '0') + u.band + ' ' + Math.round(u.E) + 'E ' + Math.round(u.N) + 'N'; } return this.latlon().join(' '); },
+  lines(fmt) { if (fmt === 'MGRS') return ['MGRS:', ' ' + this.mgrs()]; if (fmt === 'UTM') { const u = this.utm(); return ['UTM: ' + String(u.zone).padStart(2, '0') + u.band + ' ' + String(Math.round(u.E)).padStart(7, '0') + 'E', '         ' + String(Math.round(u.N)).padStart(7, '0') + 'N']; } const l = this.latlon(); return ['LAT: ' + l[0], 'LON: ' + l[1]]; }
+};
 function gpsScreen(r) {
   return new TextScr(r, 'NAVIGATION', () => {
-    if (!r.gpsLocked()) return ['', 'GPS: SEARCHING...', 'SATELLITES: ' + (Math.floor(now() / 2000) % 4)];
-    const t = r.time();
-    return ['FIX: 3D   SATS: 9', 'LAT: 21 41.9S', 'LON: 045 15.3W', 'ALT: 905 M', 'TIME: ' + t.toTimeString().slice(0, 8) + ' LOCAL', 'SOURCE: INTERNAL GPS'];
+    if (r.gpsLocked()) Geo.poll();
+    if (!r.gpsLocked() || Geo.searching()) return ['', 'GPS: SEARCHING...', 'SATELLITES: ' + (Math.floor(now() / 2000) % 4)];
+    const t = r.time(), p = Geo.cur();
+    return ['FIX: 3D   SATS: 9'].concat(Geo.lines(r.cfg.nav.fmt), ['ALT: ' + (p.alt == null ? '---' : Math.round(p.alt)) + ' M', 'TIME: ' + t.toTimeString().slice(0, 8) + ' LOCAL', 'SOURCE: INTERNAL GPS']);
   });
 }
 
@@ -1527,7 +1574,8 @@ function msgNotOk(r, kind) {
   App.toast(kind === 'SMS' ? 'LEGACY SMS só funciona em rede QUICKLOOK 1A.' : 'Mensagem de texto exige rede de dados: CHANNEL ACCESS MACA2 (ou TNW), INFO_TYPE D/V e APPS > WIRELESS IP > ALLOW YES. Todos na mesma rede.', 9000);
 }
 function fillKeys(r, n, text) {
-  const loc = n.crypto === 'CT' ? (r.gpsLocked() ? '21 41.9S 045 15.3W' : 'UNKNOWN') : '{LOC}';
+  if (n.crypto === 'CT' && r.gpsLocked()) Geo.poll();
+  const loc = n.crypto === 'CT' ? (r.gpsLocked() ? Geo.loc(r.cfg.nav.fmt) : 'UNKNOWN') : '{LOC}';
   return text.replace(/\{LOC\}/g, loc).replace(/\{NAME\}/g, r.cfg.rname);
 }
 function sendMsg(r, kind, to, text) {
@@ -1695,29 +1743,36 @@ class MQTT {
       if (this.buf.length < i + len) return;
       const type = this.buf[0] >> 4, body = this.buf.subarray(i, i + len); this.buf = this.buf.slice(i + len);
       if (type === 2) { this.ok = body[1] === 0; if (this.ok) { this.ping = setInterval(() => this.send(0xC0, []), 20000); this.h.open && this.h.open(); } }
-      else if (type === 3) { const tl = (body[0] << 8) | body[1], topic = new TextDecoder().decode(body.subarray(2, 2 + tl)); const q = (this.buf && 0); const payload = new TextDecoder().decode(body.subarray(2 + tl)); this.h.msg && this.h.msg(topic, payload); }
+      else if (type === 3) { const tl = (body[0] << 8) | body[1], topic = new TextDecoder().decode(body.subarray(2, 2 + tl)); this.h.msg && this.h.msg(topic, body.slice(2 + tl)); }   // carga binária (cifrada)
     }
   }
   sub(t) { const id = this.pid++ & 0xffff; this.send(0x82, [id >> 8, id & 255].concat(this.str(t), [0])); }
   unsub(t) { const id = this.pid++ & 0xffff; this.send(0xA2, [id >> 8, id & 255].concat(this.str(t))); }
-  pub(t, s) { this.send(0x30, this.str(t).concat(Array.from(new TextEncoder().encode(s)))); }
+  pub(t, s) { const u = typeof s === 'string' ? new TextEncoder().encode(s) : s, h = this.str(t), p = new Uint8Array(h.length + u.length); p.set(h); p.set(u, h.length); this.send(0x30, p); }
   close() { try { this.ws && this.ws.close(); } catch (e) {} }
 }
 
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+// O "ar" do simulador. Não existe turma nem sala: o canal é só a configuração de RF da rede (frequência fixa ou
+// hopset). Quem sintoniza igual cai no mesmo canal, como no rádio real. O nome do tópico e a chave de transporte
+// (AES-GCM) saem dessa configuração, então quem espia o servidor público vê só tópicos e bytes sem sentido.
+// Em CT a voz e as mensagens levam ainda a cifra da TEK por dentro: sem a mesma chave, não abre.
 const Net = {
   r: null, cli: null, state: 'off', bi: 0, subs: new Set(), id: Math.random().toString(36).slice(2, 10), peers: {}, log: [], onUpdate: null, txs: null, enabled: true,
-  room() { return (App.settings.turma || 'CCAV').toUpperCase().replace(/[^A-Z0-9_-]/g, ''); },
-  root() { return 'f3sim/v1/' + this.room() + '/'; },
+  NS: 'f3s2/', ch: {}, rxMap: {}, flood: {}, q: Promise.resolve(), txq: Promise.resolve(),
+  chan(t) { return this.ch[t] || (this.ch[t] = { t, topic: this.NS + sha256hex('f3sim canal|' + t).slice(0, 32), key: { alg: 'F3AR', tek: sha256hex('f3sim transporte|' + t) } }); },
+  async seal(c, obj) { return Crypt.enc(c.key, new TextEncoder().encode(JSON.stringify(obj))); },
+  // publica em ordem (a cifra é assíncrona; a fila mantém a sequência dos blocos de voz)
+  send(c, obj) { const cli = this.cli; this.txq = this.txq.then(async () => { const d = await this.seal(c, obj); if (cli === this.cli && cli && cli.ok) cli.pub(c.topic, d); }).catch(() => {}); return this.txq; },
   start(r) { this.r = r; if (!this.enabled) return; this.connect(); setInterval(() => this.presence(), 5000); },
-  brokers() { return App.settings.broker ? [App.settings.broker] : BROKERS; },
+  brokers() { return App.settings.broker ? [App.settings.broker] : BROKERS; },   // "broker" só existe para os testes locais; não há campo na tela
   connect() {
     if (!this.enabled || typeof WebSocket === 'undefined') { this.state = 'indisponível'; this.upd(); return; }
     const list = this.brokers(), url = list[this.bi % list.length]; this.state = 'conectando'; this.url = url; this.upd();
     const cli = new MQTT(url, 'f3-' + this.id + '-' + (Date.now() % 1e6), {
-      open: () => { this.state = 'online'; this.fails = 0; this.subs.clear(); this.resub(); this.cli.sub(this.root() + 'pres/+'); this.presence(); this.upd(); },
+      open: () => { this.state = 'online'; this.fails = 0; this.subs.clear(); this.resub(); this.presence(); this.upd(); },
       close: () => { if (this.cli !== cli) return; this.fails = (this.fails || 0) + 1; this.state = this.fails >= this.brokers().length * 2 ? 'sem conexão' : 'offline'; this.upd(); this.bi++; setTimeout(() => this.connect(), this.fails > 6 ? 30000 : Math.min(15000, 1500 * this.fails)); },
-      msg: (t, p) => this.onMsg(t, p)
+      msg: (t, p) => { this.q = this.q.then(() => this.onMsg(t, p)).catch(() => {}); }
     });
     this.cli = cli; cli.connect();
     setTimeout(() => { if (this.cli === cli && !cli.ok) { cli.close(); } }, 7000);
@@ -1727,25 +1782,28 @@ const Net = {
   // inscrições conforme as redes que o rádio escuta
   resub() {
     if (!this.cli || !this.cli.ok || !this.r) return;
-    const want = new Set(this.r.listenNets().map(n => this.r.topicOf(n, 'rx')).filter(Boolean).map(t => this.root() + t));
+    const want = new Set(); this.rxMap = {};
+    this.r.listenNets().forEach(n => { const t = this.r.topicOf(n, 'rx'); if (!t) return; const c = this.chan(t); want.add(c.topic); this.rxMap[c.topic] = c; });
     this.subs.forEach(t => { if (!want.has(t)) { this.cli.unsub(t); this.subs.delete(t); } });
     want.forEach(t => { if (!this.subs.has(t)) { this.cli.sub(t); this.subs.add(t); } });
   },
+  // presença: só no canal em que o rádio transmite e só com o rádio ligado (rádio desligado não aparece para ninguém)
   presence() {
-    const r = this.r; if (!this.cli || !this.cli.ok || !r) return;
-    const n = r.on ? r.net() : null, k = n && r.keyOf(n);
-    const info = { id: this.id, nm: r.on ? r.cfg.rname : (App.settings.nome || 'RÁDIO'), al: App.settings.nome || '', on: r.on, t: Date.now() };
-    if (n) Object.assign(info, { net: n.name, ct: n.crypto, tr: n.transec, f: n.transec === 'FIXED FREQ' ? fmtF(n.tx) : (n.txHop || n.hop || '-'), voc: n.voc, bps: n.bps, kh: k ? sha256hex(k.alg + ':' + k.tek).slice(0, 6).toUpperCase() : '', sec: r.secNet() ? r.secNet().name : '' });
-    this.cli.pub(this.root() + 'pres/' + this.id, JSON.stringify(info));
+    const r = this.r; if (!this.cli || !this.cli.ok || !r || !r.on) return;
+    const seen = new Set();
+    [r.net(), r.secNet()].forEach(n => {
+      const t = n && r.topicOf(n, 'tx'); if (!t || seen.has(t)) return; seen.add(t); const k = r.keyOf(n);
+      this.send(this.chan(t), { v: 2, k: 'p', src: this.id, id: this.id, nm: r.cfg.rname, al: App.settings.nome || '', on: true, net: n.name, ct: n.crypto, tr: n.transec, f: n.transec === 'FIXED FREQ' ? fmtF(n.tx) : (n.txHop || n.hop || '-'), voc: n.voc, bps: n.bps, kh: k ? sha256hex(k.alg + ':' + k.tek).slice(0, 6).toUpperCase() : '', sec: n === r.net() && r.secNet() ? r.secNet().name : '' });
+    });
   },
   // ---------- transmissão ----------
   async txStart(n, sig) {
     if (!this.cli || !this.cli.ok) { this.addLog({ dir: 'TX', net: n.name, txt: 'sem conexão com a internet: transmissão só local' }); return; }
     const topic = this.r.topicOf(n, 'tx'); if (!topic) return;
-    const sid = this.id + '-' + (Date.now() % 1e7), key = this.r.keyOf(n), full = this.root() + topic, nm = this.r.cfg.rname;
-    const st = this.txs = { sid, seq: 0, sig, key, full, alive: true };
-    const base = () => ({ v: 1, id: sid, src: this.id, nm, sig, s: st.seq++ });
-    this.cli.pub(full, JSON.stringify(Object.assign(base(), { k: 's' })));
+    const sid = this.id + '-' + (Date.now() % 1e7), key = this.r.keyOf(n), ch = this.chan(topic), nm = this.r.cfg.rname;
+    const st = this.txs = { sid, seq: 0, sig, key, ch, alive: true };
+    const base = () => ({ v: 2, id: sid, src: this.id, nm, sig, s: st.seq++ });
+    this.send(ch, Object.assign(base(), { k: 's' }));
     this.addLog({ dir: 'TX', net: n.name, txt: 'transmitindo em ' + (sig.kind === 'FF' ? fmtF(n.tx) + ' MHz' : 'salto (' + n.transec + ')') + (n.crypto === 'CT' ? ', CT' : ', PT') });
     const ok = await Mic.ensure();
     if (!st.alive) { if (ok) App.toast('Microfone liberado. Aperte o PTT de novo e fale.'); return; }
@@ -1754,12 +1812,12 @@ const Net = {
       Mic.start(async (pcm) => {
         if (!st.alive) return; let data = ADPCM.enc(pcm);
         if (sig.ct === 'CT' && key) data = await Crypt.enc(key, data);
-        this.cli.pub(full, JSON.stringify(Object.assign(base(), { k: 'a', d: b64.e(data) })));
+        this.send(ch, Object.assign(base(), { k: 'a', d: b64.e(data) }));
       });
     } else {
       App.toast('Sem microfone: ' + Mic.err + '. O rádio transmite só a portadora (o outro vê o sinal, mas não ouve voz).', 9000);
       this.addLog({ dir: 'TX', net: n.name, txt: 'sem microfone: ' + Mic.err });
-      st.car = setInterval(() => st.alive && this.cli.pub(full, JSON.stringify(Object.assign(base(), { k: 'c' }))), 300);
+      st.car = setInterval(() => st.alive && this.send(ch, Object.assign(base(), { k: 'c' })), 300);
     }
   },
   // mensagem de texto (dados) no canal da rede atual; CT vai cifrada com a chave
@@ -1768,7 +1826,7 @@ const Net = {
     const topic = this.r.topicOf(n, 'tx'); if (!topic) return false;
     const sig = Object.assign(this.r.sig(n), { data: 1 }); let data = new TextEncoder().encode(JSON.stringify(body));
     if (n.crypto === 'CT') { const key = this.r.keyOf(n); if (!key) return false; data = await Crypt.enc(key, data); }
-    this.cli.pub(this.root() + topic, JSON.stringify({ v: 1, id: this.id + '-m' + Date.now(), src: this.id, nm: this.r.cfg.rname, sig, k: 'm', d: b64.e(data) }));
+    await this.send(this.chan(topic), { v: 2, id: this.id + '-m' + Date.now(), src: this.id, nm: this.r.cfg.rname, sig, k: 'm', d: b64.e(data) });
     this.addLog({ dir: 'TX', net: n.name, txt: (body.type === 'ALERT' ? 'alerta' : 'mensagem') + ' para ' + body.to + ': ' + body.text });
     return true;
   },
@@ -1789,20 +1847,24 @@ const Net = {
     }
     this.addLog({ dir: 'RX', net: net.name, from: p.nm, res: 'none', why: ['mensagem de texto não recebida: ' + why.join('; ')] });
   },
-  txStop() { const st = this.txs; if (!st) return; st.alive = false; Mic.stop(); clearInterval(st.car); setTimeout(() => this.cli && this.cli.pub(st.full, JSON.stringify({ v: 1, id: st.sid, src: this.id, k: 'e' })), 250); this.txs = null; },
+  txStop() { const st = this.txs; if (!st) return; st.alive = false; Mic.stop(); clearInterval(st.car); setTimeout(() => this.send(st.ch, { v: 2, id: st.sid, src: this.id, k: 'e' }), 250); this.txs = null; },
   // ---------- recepção ----------
-  async onMsg(topic, payload) {
-    const root = this.root();
-    if (topic.startsWith(root + 'pres/')) { try { const p = JSON.parse(payload); if (p.id !== this.id) { this.peers[p.id] = p; this.upd(); } } catch (e) {} return; }
-    let p; try { p = JSON.parse(payload); } catch (e) { return; }
-    if (!p || p.src === this.id || !this.r || !this.r.on) return;
-    const t = topic.slice(root.length);
-    const nets = this.r.listenNets().filter(n => this.r.topicOf(n, 'rx') === t);
-    if (p.k === 'm') { if (nets.length) this.rxMsg(nets, p); return; }
+  // o que não abre com a chave do canal, vem grande demais, malformado ou em enxurrada é descartado
+  async onMsg(topic, bytes) {
+    const c = this.rxMap[topic]; if (!c || !bytes || bytes.length < 20 || bytes.length > 12000) return;
+    let p; try { p = JSON.parse(new TextDecoder().decode(await Crypt.dec(c.key, bytes))); } catch (e) { return; }
+    if (!p || typeof p !== 'object' || typeof p.src !== 'string' || p.src.length > 24 || p.src === this.id) return;
+    const now = Date.now(), fl = this.flood[p.src] || (this.flood[p.src] = { t: now, n: 0 }); if (now - fl.t > 2000) { fl.t = now; fl.n = 0; } if (++fl.n > 60) return;
+    if (Object.keys(this.flood).length > 300) this.flood = {};
+    p.nm = String(p.nm == null ? '?' : p.nm).slice(0, 20);
+    if (p.k === 'p') { const o = {}; ['id', 'nm', 'al', 'net', 'ct', 'tr', 'f', 'voc', 'bps', 'kh', 'sec'].forEach(k => { o[k] = String(p[k] == null ? '' : p[k]).slice(0, 24); }); o.id = p.src; o.on = true; o.t = now; if (Object.keys(this.peers).length < 200 || this.peers[o.id]) { this.peers[o.id] = o; this.upd(); } return; }
+    if (!this.r || !this.r.on) return; if (p.k !== 'e' && (!p.sig || typeof p.sig !== 'object')) return;
+    const nets = this.r.listenNets().filter(n => this.r.topicOf(n, 'rx') === c.t);
+    if (p.k === 'm') { if (nets.length && typeof p.d === 'string') await this.rxMsg(nets, p); return; }
     for (const n of nets) {
       if (p.k === 'e') { this.r.onRx(n, { k: 'e', id: p.id }); continue; }
       let res = this.r.judge(n, p.sig), pcm = null;
-      if (p.k === 'a' && p.d && ['analog', 'override', 'digital'].includes(res.r)) {
+      if (p.k === 'a' && typeof p.d === 'string' && ['analog', 'override', 'digital'].includes(res.r)) {
         let data = b64.d(p.d);
         if (p.sig.ct === 'CT') { const key = this.r.keyOf(n); try { if (!key) throw 0; data = await Crypt.dec(key, data); } catch (e) { res = { r: 'none', why: ['chave criptográfica diferente (confira o HASH)'], nosync: true }; data = null; } }
         if (data) pcm = ADPCM.dec(data);
@@ -2205,6 +2267,253 @@ const S3 = {
   }
 };
 
+// ===================== TUTORIAL GUIADO =====================
+// Cada lição é uma lista de passos. O tutor olha a tela em que o rádio está, calcula a próxima tecla,
+// destaca essa tecla e avança sozinho quando o passo é cumprido. Se o aluno sai do caminho, ele reencontra
+// o passo que serve para a tela atual (ou manda voltar com CLR).
+const LESSONS = (() => {
+  const menu = (label, t, ok) => ({ kind: 'menu', label, t, ok });
+  const mk = (name, t) => ({ kind: 'mk', name, t });                                  // cria (ADD + nome + DONE) ou abre se já existe
+  const par = (label, value, t) => ({ kind: 'par', label, value, t });               // parâmetro com valor certo
+  const free = (label, t, ok, key) => ({ kind: 'free', label, t, ok, key });          // parâmetro digitado à vontade (chaves)
+  const soft = (label, t, ok) => ({ kind: 'soft', label, t, ok });
+  const key = (k, t, ok, on) => ({ kind: 'key', k, t, ok, on });
+  const home = (t) => ({ kind: 'home', t: t || 'Volte à tela inicial com CLR.' });
+  const field = (id, value, t) => ({ kind: 'field', id, value, t });
+  const hw = (part, on, t) => ({ kind: 'hw', part, on, t });
+  const knob = (pos, t) => ({ kind: 'knob', pos, t });
+  const ptt = (which, t) => ({ kind: 'ptt', which, t });
+  const say = (t, ok, hi) => ({ kind: 'say', t, ok, hi });
+  const top = (a) => a.r.top();
+  const has = (s, label) => s instanceof MenuScr && s.list().some(e => (e.label || e) === label);
+  const pgm = () => key('9', 'Abra o menu de programação: tecla 9 (PGM).', (a) => has(top(a), 'NET MANAGER'), 'home');
+  const save = () => [home('Pronto. Agora volte à tela inicial com CLR.'), soft('SAVE', 'Grave no rádio com a tecla programável SAVE. Sem SAVE, tudo se perde ao desligar.')];
+  const cfg = (a) => a.r.cfg || a.r.flash, net = (a, nm) => cfg(a).nets.find(n => n.name === nm);
+  const needNet = (...nms) => (a) => { const f = nms.find(nm => !net(a, nm)); return f ? 'Esta lição usa a rede ' + f + '. Faça antes a lição que cria essa rede (ou carregue as redes de exemplo em ☰ > Ajustes).' : ''; };
+  const needKey = (a) => cfg(a).keys.some(k => k.name === 'A1') ? '' : 'Esta lição usa a chave A1. Faça antes a lição "Criar a chave criptográfica A1".';
+  return [
+    { id: 'montar', off: true, t: 'Montar e ligar o rádio', d: 'Antena primeiro, bateria por último, chave na posição 1.', steps: [
+      knob('OFF', 'Comece com o rádio desligado: puxe a chave de funções e gire até OFF.'),
+      hw('battery', false, 'Tire a bateria. Nunca se mexe na antena com o rádio alimentado.'),
+      hw('antenna', true, 'Rosqueie a antena primeiro. Sem antena, a energia volta para o rádio e queima o amplificador.'),
+      hw('battery', true, 'Agora encaixe a bateria. Bateria é sempre por último.'),
+      knob('1', 'Ligue: puxe a chave de funções e gire de OFF para a posição 1.'),
+      say('Aguarde o rádio iniciar. Ele faz o teste de partida e mostra a tela de status.', (a) => a.r.on)] },
+    { id: 'potencia', t: 'Ajustar a potência na tela principal', d: 'Mover o destaque, escolher o valor e gravar.', steps: [
+      home(), key('0', 'A tecla 0 troca de tela. Deixe na tela de status avançado (a que mostra POWER, VOCODER e as frequências).', (a) => top(a) instanceof HomeScr && top(a).pg() === 'ADVANCED STATUS', 'home'),
+      field('pwr', 'HIGH', 'Leve o destaque até a potência, entre com ENT e escolha HIGH (mais alcance, mais consumo).'),
+      field('pwr', 'LOW', 'Agora volte para LOW: em instrução, com os rádios perto, use sempre a menor potência.'),
+      soft('SAVE', 'Grave com a tecla programável SAVE. Sem SAVE, o ajuste se perde ao desligar.')] },
+    { id: 'fixa1', t: 'Criar a rede FIXA1 (frequência fixa, em claro)', d: '100,000 MHz, PT. O caminho é PGM > NET MANAGER > NET > ADD.', steps: [
+      home(), pgm(), menu('NET MANAGER', 'Entre em NET MANAGER (gerenciador de redes).'), menu('NET', 'Entre em NET: a lista das redes do rádio.'),
+      mk('FIXA1', 'Crie a rede FIXA1: tecla programável ADD, digite o nome pelo teclado (como em celular antigo) e confirme com DONE.'),
+      par('TRANSEC', 'FIXED FREQ', 'TRANSEC em FIXED FREQ: frequência fixa, sem salto.'),
+      par('RX FREQUENCY', '100.000000', 'Frequência de recepção: 100.000000 MHz.'), par('TX FREQUENCY', '100.000000', 'Frequência de transmissão: a mesma, 100.000000 MHz.'),
+      par('CRYPTO MODE', 'PT', 'CRYPTO MODE em PT (texto em claro, sem criptografia).')].concat(save()) },
+    { id: 'chave1', need: needNet('FIXA1'), t: 'Colocar a FIXA1 na posição 1 da chave', d: 'PGM > NET ASSIGNMENTS > MODE SWITCH.', steps: [
+      home(), pgm(), menu('NET ASSIGNMENTS', 'Entre em NET ASSIGNMENTS: é onde se diz qual rede fica em cada posição da chave.'), menu('MODE SWITCH', 'Entre em MODE SWITCH.'),
+      menu('1', 'Escolha a posição 1 e entre com ENT.'), par('MODE SWITCH', 'FIXA1', 'Coloque a rede FIXA1 nesta posição.')].concat(save()) },
+    { id: 'key', t: 'Criar a chave criptográfica A1', d: 'AES de 128 bits, com a TEK preenchida. PGM > KEY MANAGER.', steps: [
+      home(), pgm(), menu('KEY MANAGER', 'Entre em KEY MANAGER (gerenciador de chaves).'), menu('KEY', 'Entre em KEY: a lista das chaves.'),
+      mk('A1', 'Crie a chave A1: ADD, digite o nome e DONE.'), par('ENCRYPTION_TYPE', 'AES_128', 'Tipo de criptografia: AES_128.'),
+      free('TEK_128_BIT', 'Preencha a TEK: ENT, digite os caracteres e ENT. Todos os rádios da rede precisam da mesma TEK; na instrução, use tudo 1. Depois confira o HASH logo abaixo.', (a) => a.r.cfg.keys.some(k => k.name === 'A1' && /[1-9A-F]/.test(k.val || '')))].concat(save()) },
+    { id: 'fixa2', need: needKey, t: 'Criar a rede cifrada FIXA2', d: '90,000 MHz, CT com a chave A1, vocoder MELP.', steps: [
+      home(), pgm(), menu('NET MANAGER', 'Entre em NET MANAGER.'), menu('NET', 'Entre em NET.'), mk('FIXA2', 'Crie a rede FIXA2: ADD, nome e DONE.'),
+      par('RX FREQUENCY', '090.000000', 'Recepção em 090.000000 MHz.'), par('TX FREQUENCY', '090.000000', 'Transmissão em 090.000000 MHz.'),
+      par('CRYPTO MODE', 'CT', 'CRYPTO MODE em CT: voz cifrada.'), par('CRYPTO KEY NAME', 'A1', 'Escolha a chave A1 para esta rede.'), par('VOCODER', 'MELP', 'VOCODER em MELP.')].concat(save()) },
+    { id: 'dual', need: needNet('FIXA1', 'FIXA2'), t: 'Ativar o PTT duplo', d: 'FIXA1 no PTT de cima e FIXA2 no de baixo.', steps: [
+      home(), pgm(), menu('NET MANAGER', 'Entre em NET MANAGER.'), menu('NET', 'Entre em NET.'), menu('FIXA1', 'Abra a rede FIXA1.'),
+      par('SECONDARY NET ID', 'FIXA2', 'SECONDARY NET ID em FIXA2: com a FIXA1 na chave, o PTT de baixo passa a transmitir na FIXA2 e a tela se divide.')].concat(save()) },
+    { id: 'salto', need: needKey, t: 'Rede com salto de frequência (HOP1)', d: 'Chave TRANSEC W1, hopset H1 (30 a 35 MHz) e rede HOP1 na posição 2.', steps: [
+      home(), pgm(), menu('TRANSEC', 'Entre em TRANSEC.'), menu('TRANSEC KEY', 'Entre em TRANSEC KEY: a chave que embaralha a sequência de saltos.'), mk('W1', 'Crie a chave W1: ADD, nome e DONE.'),
+      free('TRANSEC KEY', 'Preencha a chave. Atenção ao defeito do firmware 3.0: o cursor começa fora do lugar, então mova para a direita (->) antes de digitar.', (a) => a.r.cfg.tkeys.some(k => k.name === 'W1' && /[1-9A-F]/.test(k.val || ''))),
+      menu('ECCM MANAGER', 'Volte com CLR até o menu TRANSEC e entre em ECCM MANAGER.'), menu('HOPSET', 'Entre em HOPSET: o conjunto de frequências por onde o rádio salta.'), mk('H1', 'Crie o hopset H1: ADD, nome e DONE.'),
+      par('TYPE', 'WIDEBAND', 'TYPE em WIDEBAND: uma faixa contínua.'), par('START FREQUENCY', '030.000000', 'Início da faixa: 030.000000 MHz.'), par('STOP FREQUENCY', '035.000000', 'Fim da faixa: 035.000000 MHz.'),
+      home('Hopset pronto. Volte à tela inicial com CLR.'), pgm(), menu('NET MANAGER', 'Agora a rede: entre em NET MANAGER.'), menu('NET', 'Entre em NET.'), mk('HOP1', 'Crie a rede HOP1: ADD, nome e DONE.'),
+      par('TRANSEC', 'QUICKLOOK 1A', 'TRANSEC em QUICKLOOK 1A (salto de frequência).'), par('RX HOPSET', 'H1', 'RX HOPSET: H1.'), par('TX HOPSET', 'H1', 'TX HOPSET: H1.'),
+      par('CRYPTO MODE', 'CT', 'CRYPTO MODE em CT.'), par('CRYPTO KEY NAME', 'A1', 'Chave A1.'), par('VOCODER', 'MELP', 'VOCODER em MELP.'),
+      home('Rede pronta. Volte à tela inicial com CLR.'), pgm(), menu('NET ASSIGNMENTS', 'Falta pôr a rede na chave: NET ASSIGNMENTS.'), menu('MODE SWITCH', 'MODE SWITCH.'), menu('2', 'Posição 2.'), par('MODE SWITCH', 'HOP1', 'Rede HOP1 na posição 2.')].concat(save()) },
+    { id: 'falar', t: 'Transmitir e receber voz', d: 'Conferir a antena, segurar o PTT, falar e soltar para ouvir.', steps: [
+      hw('antenna', true, 'Antes de transmitir, confira a antena. Sem ela o rádio queima.'), home(),
+      ptt(1, 'Segure o PTT superior, espere um instante e fale: "PRIMEIRO, AQUI SEGUNDO, câmbio". Solte para ouvir. O microfone do aparelho só liga enquanto você segura.'),
+      say('Para alguém ouvir, o outro rádio precisa da rede igual: frequência (ou hopset), CT ou PT, chave, vocoder e BIT RATE. Em ☰ > Rede aparecem os rádios no seu canal e o motivo quando um não ouve o outro. Toque em Pular para encerrar.', () => false)] },
+    { id: 'msg', t: 'Enviar mensagem de texto (Tac Chat)', d: 'Só em rede de dados, como a DADOS1 do exemplo.', need: (a) => !a.r.on ? 'Ligue o rádio primeiro (lição "Montar e ligar o rádio").' : msgOk(a.r, a.r.net(), 'TXT') ? '' : 'A rede atual não aceita mensagens. É preciso uma rede de dados (CHANNEL ACCESS MACA2, INFO_TYPE D/V e WIRELESS IP ALLOW YES). O jeito rápido: ☰ > Ajustes > Carregar redes de exemplo e girar a chave para a posição 4 (DADOS1).', steps: [
+      home(), key('0', 'Tecla 0 até a tela TAC CHAT (a que lista NAVIGATION, MESSAGES, ALERTS).', (a) => top(a) instanceof HomeScr && top(a).pg() === 'TAC CHAT IP', 'home'),
+      soft('MSG', 'Tecla programável MSG para criar uma mensagem.', (a) => has(top(a), 'TAC CHAT (TXT/FILE)')), menu('TAC CHAT (TXT/FILE)', 'Escolha TAC CHAT (TXT/FILE).'), menu('ALL STATIONS', 'Destinatário: ALL STATIONS (todos no canal).', (a) => top(a) instanceof ComposeScr),
+      say('Digite o texto pelo teclado numérico (tecla 6 três vezes dá O, por exemplo) e envie com a tecla programável SEND.', (a) => top(a) instanceof SendScr, (a) => top(a) instanceof ComposeScr && top(a).ed.text.trim() ? ['S4'] : ['6', '5']),
+      key('CLR', 'Mensagem enviada. CLR para voltar à tela inicial. As recebidas ficam em MESSAGES.', (a) => top(a) instanceof HomeScr)] },
+    { id: 'travar', t: 'Bloquear e desbloquear o teclado', d: 'LOCK na tela principal; CLR cinco vezes para liberar.', steps: [
+      home(), soft('LOCK', 'Bloqueie o teclado com a tecla programável LOCK.', (a) => a.r.locked),
+      say('Teclado bloqueado (cadeado na barra de cima). Para liberar: CLR cinco vezes, com menos de 1 segundo entre os toques.', (a) => !a.r.locked, ['CLR'])] },
+    { id: 'bit', t: 'Fazer o teste integrado (BIT)', d: '7 (APPS) > BUILT IN TEST.', steps: [
+      home(), key('7', 'Abra os aplicativos: tecla 7 (APPS).', (a) => has(top(a), 'BUILT IN TEST'), 'home'), menu('BUILT IN TEST', 'Entre em BUILT IN TEST.'),
+      menu('RUN ALL NON-INTERACTIVE', 'Rode todos os testes automáticos: RUN ALL NON-INTERACTIVE.'), say('Aguarde o resultado. Sem falha, o rádio está pronto.', (a) => a.st.bit)].concat([home()]) },
+    { id: 'zerar', warn: 'Zerar apaga todas as redes e chaves gravadas neste rádio (as lições e a prática precisarão ser refeitas). Fazer mesmo assim?', t: 'Zerar o rádio', d: 'Chave em Z e confirmar. No rádio real, só com ordem.', steps: [
+      knob('Z', 'Puxe a chave de funções e gire até Z (zeramento).'), soft('YES', 'O rádio pede confirmação. YES apaga redes, chaves e dados do usuário.', (a) => a.st.zero || a.r.power === 'zeroizing'),
+      say('Aguarde ZEROIZE COMPLETE.', (a) => a.st.zero && a.r.power === 'on' || a.r.power === 'off'), knob('1', 'Volte a chave para a posição 1.')] }
+  ];
+})();
+
+const Tutor = {
+  on: false, L: null, i: 0, st: {}, sig: '', nextL: null,
+  init() {
+    $('#coX').addEventListener('click', () => this.stop()); $('#coSkip').addEventListener('click', () => { if (this.nextL !== null && !this.L) return; this.i++; this.enter(); this.tick(); });
+    $('#coNext').addEventListener('click', () => { const l = this.nextL; this.stop(); if (l) this.start(l.id); });
+    $('#lessonList').addEventListener('click', (e) => { const b = e.target.closest('[data-lesson]'); if (b) this.start(b.dataset.lesson); });
+    setInterval(() => this.tick(), 200); this.renderList();
+  },
+  renderList() {
+    $('#lessonList').innerHTML = LESSONS.map((l, i) => { const ok = App.st['L_' + l.id]; return `<li class="${ok ? 'ok' : ''}"><span class="n">${ok ? '✓' : i + 1}</span><div><p>${esc(l.t)}</p><p class="hint">${esc(l.d)}</p><button class="lnk" data-lesson="${l.id}">${ok ? 'Refazer' : 'Começar'}</button></div></li>`; }).join('');
+    const n = LESSONS.filter(l => App.st['L_' + l.id]).length; $('#lessonCount').textContent = n + ' de ' + LESSONS.length + ' lições';
+  },
+  start(id) {
+    const l = LESSONS.find(x => x.id === id), a = App; if (!l) return;
+    const go = () => {
+      const why = l.need ? l.need(a) : ''; if (why) return a.notice(why);
+      this.L = l; this.i = 0; this.on = true; this.nextL = null; this.sig = ''; a.drawer(false); document.body.classList.add('tut'); $('#coach').hidden = false; $('#coNext').hidden = true; $('#coSkip').hidden = false;
+      if (!l.off && a.mode !== 'panel') a.go('panel'); if (l.off && a.mode !== '3d') a.go('3d');
+      this.enter(); this.tick(); this.layout();
+    };
+    if (l.warn) a.confirm(l.warn, go); else go();
+  },
+  stop() { this.on = false; this.L = null; this.nextL = null; document.body.classList.remove('tut'); $('#coach').hidden = true; this.mark([]); this.layout(); },
+  layout() { const h = this.on || this.nextL ? $('#coach').offsetHeight : 0; if (h === this.h) return; this.h = h; document.documentElement.style.setProperty('--coach', h + 'px'); setTimeout(() => { if (App.mode === 'panel') App.fitLcd(); else S3.resize(); }, 30); },
+  enter() { this.st = {}; },
+  pressed(k) { if (this.on && this.cur && this.cur.fin === k) this.st.hit = k; },   // só conta a tecla-alvo do passo
+  // ---------- o passo serve para esta tela? ----------
+  has(s, label) { return s instanceof MenuScr && s.list().some(e => (e.label || e) === label); },
+  fits(p, s) {
+    switch (p.kind) {
+      case 'menu': return this.has(s, p.label);
+      case 'mk': return (s instanceof ListScr && s.sk && s.sk.includes('ADD')) || s instanceof NameScr;
+      case 'par': case 'free': return s instanceof ParamScr;
+      case 'soft': return s instanceof HomeScr || !!(s && s.sk && s.sk.includes(p.label));
+      case 'field': return s instanceof HomeScr;
+      case 'key': return p.on === 'home' ? s instanceof HomeScr : true;
+      default: return true;
+    }
+  },
+  struct(p) { return ['menu', 'mk', 'par', 'free', 'soft', 'field', 'key'].includes(p.kind) && !(p.kind === 'key' && p.on !== 'home'); },
+  done(p) {
+    const a = App, r = a.r, s = r.top(), st = this.st;
+    switch (p.kind) {
+      case 'hw': return r.hw[p.part] === p.on;
+      case 'knob': return KNOB[r.knob] === p.pos;
+      case 'home': return r.on && r.stack.length === 1 && !r.pops.length && s instanceof HomeScr && !s.ed && !s.edit;
+      case 'say': return !!p.ok(a);
+      case 'ptt': { const t = Date.now(); if (r.tx && r.tx.which === p.which) { st.t0 = st.t0 || t; st.held = t - st.t0; } else if (st.t0) { if (st.held > 1200) return true; st.t0 = 0; } return false; }
+      case 'key': case 'soft': return p.ok ? !!p.ok(a) : !!st.hit;
+      case 'field': { if (!(s instanceof HomeScr) || s.edit || s.ed) return false; const f = s.fields().find(x => x.id === p.id); return !!f && f.get() === p.value; }
+      case 'par': { if (!(s instanceof ParamScr) || s.ed || s.edit) return false; const q = s.list().find(x => x.label === p.label); return !!q && q.val() === p.value; }
+      case 'free': return !!p.ok(a) && !(s instanceof ParamScr && s.ed);
+      case 'menu': case 'mk': {   // cumprido quando o rádio entrou numa tela mais funda a partir desta
+        if (p.ok) return !!p.ok(a);
+        if (!st.ref) { if (this.fits(p, s)) { const nm = s instanceof NameScr; st.ref = nm ? r.stack[r.stack.length - 2] : s; st.depth = r.stack.length - (nm ? 1 : 0); } return false; }
+        if (s === st.ref || !r.stack.includes(st.ref)) { if (!r.stack.includes(st.ref) && !r.pops.length) st.ref = null; return false; }
+        return r.stack.length > st.depth && !(s instanceof NameScr) && !r.pops.length;
+      }
+    }
+    return false;
+  },
+  // ---------- próxima tecla ----------
+  K(k, m) { return { keys: [k], m }; },
+  knobHint(pos, m) {
+    const a = App, r = a.r, cur = r.knob, tgt = KNOB.indexOf(pos), d = ((tgt - cur + 16) % 16) <= 8 ? 1 : -1, nx = (cur + d + 16) % 16, sp = (i) => ['OFF', 'R', 'Z'].includes(KNOB[i]);
+    if ((sp(cur) || sp(nx)) && !a.pulled) return { sel: ['.pull'], m: (m ? m + ' ' : '') + 'Toque em PUXAR: a chave só entra e sai de OFF, R e Z puxada.' };
+    return { sel: ['[data-turn="' + d + '"]'], m: (m ? m + ' ' : '') + 'Gire com ' + (d > 0 ? '►' : '◄') + ' até ' + pos + ' (está em ' + KNOB[cur] + ').' };
+  },
+  hwHint(part, m) { return App.mode !== '3d' ? { sel: ['[data-go="3d"]'], m: 'Vá para a vista 3D (botão 3D, no alto).' } : { sel: ['[data-hw="' + part + '"]'], m: m || ('Toque em ' + ({ antenna: 'Antena', battery: 'Bateria', gps: 'GPS' })[part] + ' (ou na própria peça, no modelo).') }; },
+  nav(sel, idx, what) { return sel < idx ? this.K('8', 'Desça com 8 ▼ até ' + what + '.') : this.K('2', 'Suba com 2 ▲ até ' + what + '.'); },
+  nameHint(s, target) {
+    if (!s.ed) return s.name === target ? this.K('S1', 'Nome pronto: tecla programável DONE.') : this.K('ENT', 'ENT para começar a digitar o nome.');
+    const ed = s.ed, t = ed.text.toUpperCase(), T = now(), keyOf = (c) => Object.keys(MULTITAP).find(k => MULTITAP[k].includes(c));
+    if (t === target) return this.K('ENT', 'Nome completo: ENT para confirmar.');
+    let p = 0; while (p < t.length && p < target.length && t[p] === target[p]) p++;
+    if (t.length === p) { const c = target[p], k = keyOf(c), n = MULTITAP[k].indexOf(c) + 1; if (ed.last === k && T - ed.lastT < 1000) return { keys: [], m: 'Espere 1 segundo: a próxima letra (' + c + ') usa a mesma tecla ' + k + '.' }; return this.K(k, 'Letra ' + c + ': tecla ' + k + (n > 1 ? ', ' + n + ' toques seguidos.' : '.')); }
+    if (t.length === p + 1) { const c = target[p], k = keyOf(c); if (k && MULTITAP[k].includes(t[p]) && ed.last === k && T - ed.lastT < 1000) return this.K(k, 'Continue na tecla ' + k + ' até aparecer ' + c + '.'); }
+    return this.K('S1', 'Caractere errado: apague com a tecla programável DEL.');
+  },
+  typeHint(ed, target) {
+    if (ed.text === target) return this.K('ENT', 'Valor certo: ENT para confirmar.');
+    let m = 0; while (m < target.length && ed.text[m] === target[m]) m++;
+    if (m < ed.cur) return this.K('S2', 'Há um dígito errado antes do cursor: volte com a tecla programável <-.');
+    return this.K(target[ed.cur], 'Digite ' + target + ': agora o ' + target[ed.cur] + '.');
+  },
+  hint() {
+    const a = App, r = a.r, p = this.L.steps[this.i], s = r.top(), K = (k, m) => this.K(k, m);
+    if (p.kind === 'hw') return this.hwHint(p.part);
+    if (p.kind === 'knob') return this.knobHint(p.pos);
+    const needOn = p.kind !== 'say';
+    if (r.power === 'boot' || r.power === 'zeroizing') return { m: 'Aguarde o rádio.' };
+    if (r.power === 'fault') return { m: 'O rádio queimou. Abra ☰ > Ajustes > Enviar à manutenção.' };
+    if (needOn && !r.on) return !r.hw.battery ? this.hwHint('battery', 'O rádio está sem bateria: encaixe-a.') : this.knobHint('1', 'O rádio está desligado.');
+    if (r.locked && !(p.kind === 'say' && p.hi)) return K('CLR', 'Teclado bloqueado: CLR cinco vezes, rápido.');
+    if (r.pops.length && needOn && p.kind !== 'soft' && !(p.kind === 'say' && p.hi)) return K('CLR', 'Leia o aviso na tela e feche com CLR.');
+    if (r.pops.length && p.kind === 'soft') return K('CLR', 'Feche o aviso com CLR.');
+    if (p.kind === 'ptt') return { sel: ['.ptt[data-ptt="' + p.which + '"]'], m: r.tx ? 'Transmitindo: fale e depois solte.' : 'Segure o PTT ' + (p.which === 1 ? 'superior' : 'inferior') + ' por pelo menos 2 segundos.' };
+    if (p.kind === 'say') { const k = typeof p.hi === 'function' ? p.hi(a) : p.hi; return { keys: k || [], m: '' }; }
+    if (p.kind === 'home') return K('CLR', s && (s.ed || s.edit) ? 'CLR para cancelar a edição.' : 'CLR volta uma tela. Repita até a tela inicial.');
+    if (!s || !this.fits(p, s)) return K('CLR', 'Esta tela não é a do passo: volte com CLR.');
+    if (p.kind === 'key') return { keys: [p.k], m: '', fin: p.k };
+    if (p.kind === 'soft') { if (s instanceof HomeScr && !s.sk.includes(p.label)) return s.sk.includes('>>>') ? K('S4', 'A tecla ' + p.label + ' está na outra página: toque em >>>.') : K('0', 'Troque de tela com a tecla 0 até aparecer ' + p.label + '.'); const i = s.sk.indexOf(p.label); return { keys: ['S' + (i + 1)], fin: 'S' + (i + 1), m: 'As quatro teclas com ponto, logo abaixo da tela, valem o que está escrito acima delas. ' + p.label + ' é a ' + (i + 1) + 'ª.' }; }
+    if (p.kind === 'menu') { const idx = s.list().findIndex(e => (e.label || e) === p.label); return s.sel === idx ? K('ENT', p.label + ' está destacado: ENT para entrar.') : this.nav(s.sel, idx, p.label); }
+    if (p.kind === 'mk') {
+      if (s instanceof NameScr) return this.nameHint(s, p.name);
+      const idx = s.list().findIndex(e => e.label === p.name); if (idx >= 0) return s.sel === idx ? K('ENT', p.name + ' já existe: ENT para abrir.') : this.nav(s.sel, idx, p.name);
+      return K('S' + (s.sk.indexOf('ADD') + 1), 'Tecla programável ADD (a 1ª, sob a tela) para criar.');
+    }
+    if (p.kind === 'field') {
+      if (s.pg() !== 'ADVANCED STATUS') return K('0', 'Troque de tela com a tecla 0 até o status avançado.');
+      const F = s.fields(), idx = F.findIndex(f => f.id === p.id); if (idx < 0) return { m: 'Este campo não aparece nesta rede.' };
+      if (s.ed) return K('CLR', 'CLR para cancelar esta edição.');
+      if (s.edit) { if (Math.min(s.fi, F.length - 1) !== idx) return K('CLR', 'CLR para cancelar esta edição.'); const i = s.edit.opts.indexOf(p.value); return s.edit.i === i ? K('ENT', p.value + ': ENT para confirmar.') : (s.edit.i < i ? K('8', '8 ▼ até ' + p.value + '.') : K('2', '2 ▲ até ' + p.value + '.')); }
+      const fi = Math.min(s.fi, F.length - 1); return fi === idx ? K('ENT', 'O campo está destacado: ENT para alterar.') : (fi < idx ? K('6', 'Mova o destaque com 6 ► até o campo.') : K('4', 'Mova o destaque com 4 ◄ até o campo.'));
+    }
+    // parâmetros
+    const ps = s.list(), idx = ps.findIndex(q => q.label === p.label), q = ps[idx];
+    if (idx < 0) return K('CLR', (s.ed || s.edit) ? 'CLR para cancelar esta edição.' : p.label + ' não aparece nesta tela. Confira os itens anteriores ou volte com CLR.');
+    if ((s.ed || s.edit) && s.sel !== idx) return K('CLR', 'CLR para cancelar esta edição.');
+    if (p.kind === 'free') {
+      if (s.ed) { const ed = s.ed, x = /^0X/i.test(ed.text) ? 2 : 0; if (ed.cur < x) return K('S3', 'Mova o cursor para a direita com a tecla programável -> até passar do 0X.'); return /[1-9A-F]/i.test(ed.text.slice(x)) ? { keys: ['ENT', p.key || '1'], m: 'Continue digitando (tecla ' + (p.key || '1') + ') e confirme com ENT.' } : K(p.key || '1', 'Digite os caracteres da chave (na instrução, tecla 1).'); }
+      return s.sel === idx ? K('ENT', 'ENT para digitar.') : this.nav(s.sel, idx, p.label);
+    }
+    if (s.edit) { const i = s.edit.opts.indexOf(p.value); if (i < 0) return K('CLR', p.value + ' não está entre as opções. Cancele com CLR e confira os passos anteriores.'); return s.edit.i === i ? K('ENT', p.value + ': ENT para confirmar.') : (s.edit.i < i ? K('8', '8 ▼ até ' + p.value + '.') : K('2', '2 ▲ até ' + p.value + '.')); }
+    if (s.ed) return this.typeHint(s.ed, p.value);
+    return s.sel === idx ? K('ENT', p.label + ' está destacado: ENT para alterar.') : this.nav(s.sel, idx, p.label);
+  },
+  // ---------- laço ----------
+  tick() {
+    if (!this.on) { if (this.nextL !== null) this.layout(); return; }
+    const a = App, r = a.r, S = this.L.steps; let guard = 0, back = 0;
+    for (;;) {
+      const p = S[this.i]; if (!p) return this.finish();
+      if (this.done(p)) { this.i++; this.enter(); if (++guard > 60) break; continue; }
+      const s = r.top();
+      if (r.on && s && !r.locked && this.struct(p) && !this.fits(p, s) && back < 2) {
+        if (r.stack.slice(0, -1).some(x => this.fits(p, x))) break;                        // a tela certa está para trás: CLR
+        let j = this.i - 1; while (j >= 0 && !(this.struct(S[j]) && this.fits(S[j], s))) j--;
+        if (j >= 0) { this.i = j; this.enter(); back++; continue; }
+        if (r.stack.length === 1) { j = this.i; while (j > 0 && S[j].kind !== 'home') j--; if (j !== this.i) { this.i = j; this.enter(); back++; continue; } }
+      }
+      break;
+    }
+    this.show(S[this.i], this.hint());
+  },
+  show(p, h) {
+    this.cur = h; const keys = h.keys || [], sel = (h.sel || []).slice(); let m = h.m || '';
+    if (keys.length && App.mode !== 'panel') { sel.push('[data-go="panel"]'); m = 'Abra o Painel para usar o teclado do rádio.'; } else keys.forEach(k => sel.push('#keys [data-k="' + k + '"]'));
+    const sig = this.L.id + '|' + this.i + '|' + m + '|' + sel.join(',');
+    if (sig !== this.sig) { this.sig = sig; $('#coT').textContent = this.L.t; $('#coN').textContent = (this.i + 1) + '/' + this.L.steps.length; $('#coMsg').textContent = p.t; $('#coHint').textContent = m; $('#coHint').hidden = !m; this.mark(sel); this.layout(); }
+  },
+  mark(sel) { $$('.coach-hi').forEach(e => e.classList.remove('coach-hi')); sel.forEach(q => $$(q).forEach(e => e.classList.add('coach-hi'))); },
+  finish() {
+    const l = this.L, i = LESSONS.indexOf(l); App.st['L_' + l.id] = true; store.set('f3sim_ex', App.st); this.renderList(); Sound.init();
+    this.on = false; this.L = null; this.nextL = LESSONS[i + 1] || false; this.mark([]); this.sig = '';
+    $('#coT').textContent = 'Lição concluída'; $('#coN').textContent = '✓'; $('#coMsg').textContent = l.t + ': feito.'; $('#coHint').hidden = !this.nextL; $('#coHint').textContent = this.nextL ? 'Próxima: ' + this.nextL.t + '.' : '';
+    $('#coNext').hidden = !this.nextL; $('#coSkip').hidden = true; this.layout();
+  }
+};
+
 // ===================== APLICATIVO (interface do simulador) =====================
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2235,14 +2544,14 @@ const TASKS = [
   { id: 'hop1', cfg: 1, t: 'Crie a rede HOP1 (QUICKLOOK 1A, hopset H1, CT A1, MELP) na posição 2', h: 'NET > ADD HOP1. TRANSEC QUICKLOOK 1A, RX e TX HOPSET H1, CRYPTO MODE CT, chave A1, VOCODER MELP. NET ASSIGNMENTS > MODE SWITCH 2 > HOP1. SAVE.', ok: (a) => a.n('HOP1', n => n.transec === 'QUICKLOOK 1A' && n.rxHop === 'H1' && n.txHop === 'H1' && n.crypto === 'CT' && n.key === 'A1') && a.f().sw[1] === 'HOP1' },
   { id: 'bit', t: 'Faça o teste integrado', h: '7 (APPS) > BUILT IN TEST > RUN ALL NON-INTERACTIVE. Sem falha, rádio pronto.', ok: (a) => a.st.bit },
   { id: 'lock', t: 'Bloqueie o teclado e desbloqueie', h: 'Tecla programável LOCK na tela principal. Para liberar: CLR cinco vezes, rápido.', ok: (a) => a.st.unlock },
-  { id: 'qso', t: 'Faça contato pela internet: transmita e receba voz de um colega', h: 'Os dois rádios precisam estar na mesma turma e com a rede igual (frequência ou hopset, CT/PT, chave, vocoder e BIT RATE). Segure o PTT e fale.', ok: (a) => a.st.tx && a.st.rxv },
+  { id: 'qso', t: 'Faça contato pela internet: transmita e receba voz de um colega', h: 'Os dois rádios só precisam estar com a rede igual (frequência ou hopset, CT/PT, chave, vocoder e BIT RATE). Não há turma nem sala: quem está na mesma frequência, ouve. Segure o PTT e fale.', ok: (a) => a.st.tx && a.st.rxv },
   { id: 'msg', t: 'Troque mensagem de texto (Tac Chat) com um colega', h: 'Precisa de rede de dados: CHANNEL ACCESS MACA2, INFO_TYPE D/V e APPS > WIRELESS IP > ALLOW YES (o exemplo DADOS1 na posição 4 já vem assim). Tecla 0 até a tela TAC CHAT, tecla MSG > TAC CHAT (TXT/FILE) > contato > digite pelo teclado (como no celular antigo) > SEND. A recebida aparece em MESSAGES.', ok: (a) => a.st.msgtx && a.st.msgrx },
   { id: 'zero', t: 'Zere o rádio', h: 'Puxe e gire a chave até Z e confirme YES. Ou 7 (APPS) > tecla ZERO. Só com ordem!', ok: (a) => a.st.zero }
 ];
 const App = {
-  settings: Object.assign({ turma: 'CCAV', nome: '', broker: '', dicas: true, burn: true }, store.get('f3sim_set', {})),
+  settings: (() => { const s = Object.assign({ nome: '', dicas: true, burn: true }, store.get('f3sim_set', {})); delete s.turma; delete s.broker; return s; })(),   // sem turma nem servidor: o canal depende só da rede configurada no rádio
   st: Object.assign({}, store.get('f3sim_ex', {})), pulled: false, mode: '3d',
-  saveSet() { store.set('f3sim_set', this.settings); },
+  saveSet() { const s = Object.assign({}, this.settings); delete s.broker; delete s.turma; store.set('f3sim_set', s); },
   f() { return this.r.flash; }, n(nm, fn) { const n = this.f().nets.find(x => x.name === nm); return !!(n && fn(n)); },
   init() {
     const r = this.r = new Radio({
@@ -2257,14 +2566,14 @@ const App = {
     if (!store.get('f3sim_hw', null)) { r.hw.battery = false; r.hw.antenna = false; }
     r.burnOn = this.settings.burn;
     S3.init($('#v3d'), r); S3.active = true;
-    this.lcdCv = $('#lcd'); this.buildKeys(); this.bindUI(); this.renderTasks(); this.renderNet(); this.labels();
+    this.lcdCv = $('#lcd'); this.buildKeys(); this.bindUI(); this.renderTasks(); this.renderNet(); this.labels(); Tutor.init();
     Net.onUpdate = () => { this.renderNet(); this.sync(); }; Net.start(r);
     setInterval(() => { this.checkTasks(); }, 1000);
     const draw = () => { requestAnimationFrame(draw); if (this.mode === 'panel') this.drawPanel(); }; draw();
     this.sync(); this.go(location.hash === '#painel' ? 'panel' : '3d', true);
   },
   // ---------- ações do rádio ----------
-  key(k) { this.r.key(k); this.flash(k); },
+  key(k) { Tutor.pressed(k); this.r.key(k); this.flash(k); },
   ptt(w, on) { Sound.init(); if (on) this.r.pttDown(w); else this.r.pttUp(w); this.sync(); },
   burned() {
     this.sync(); setTimeout(() => this.notice('O rádio queimou. Você transmitiu sem antena: sem ela, a energia de RF não é irradiada, volta para o rádio (ROE alta) e queima o amplificador de potência. No rádio real é dano ao material, com parte e conserto. Para continuar: menu ☰ > Ajustes > Enviar à manutenção. E lembre: antena primeiro, bateria por último.'), 1400);
@@ -2341,6 +2650,8 @@ const App = {
     $('#drawerClose').addEventListener('click', () => this.drawer(false));
     window.addEventListener('popstate', () => { if (this.skipPop) { this.skipPop = false; return; } document.body.classList.remove('drawer'); });
     $('#start').addEventListener('click', () => { Sound.init(); $('#start').hidden = true; store.set('f3sim_seen', 1); });
+    $('#startTut').addEventListener('click', () => setTimeout(() => Tutor.start('montar'), 50));
+    $('#ctaTut').addEventListener('click', () => { this.tab('instr'); this.drawer(true); });
     Sound.needTap = () => this.needTap();
     $('#tapAudio').addEventListener('click', () => { Sound.init(); if (Sound.ctx) Sound.ctx.resume().catch(() => {}); Sound.tone(1200, 0.08, { type: 'sine', gain: 0.08 }); $('#tapAudio').hidden = true; this._tapShown = false; });
     document.addEventListener('pointerdown', () => { if (Sound.ctx && Sound.ctx.state !== 'running') Sound.ctx.resume().catch(() => {}); }, true);
@@ -2350,9 +2661,8 @@ const App = {
     window.addEventListener('pagehide', () => Mic.release());
     if (store.get('f3sim_seen', 0)) $('#start').hidden = true;
     // ajustes
-    const fT = $('#fTurma'), fN = $('#fNome'), fB = $('#fBroker');
-    fT.value = this.settings.turma; fN.value = this.settings.nome; fB.value = this.settings.broker;
-    $('#netForm').addEventListener('submit', (e) => { e.preventDefault(); this.settings.turma = fT.value.trim() || 'CCAV'; this.settings.nome = fN.value.trim(); this.settings.broker = fB.value; this.saveSet(); Net.peers = {}; Net.reconnect(); this.toast('Turma ' + Net.room() + ': conectando.'); });
+    const fN = $('#fNome'); fN.value = this.settings.nome;
+    $('#netForm').addEventListener('submit', (e) => { e.preventDefault(); this.settings.nome = fN.value.trim(); const s = Object.assign({}, this.settings); delete s.broker; delete s.turma; store.set('f3sim_set', s); Net.presence(); this.toast('Nome salvo.'); this.sync(); });
     $('#btnFactory').addEventListener('click', () => this.confirm('Voltar o rádio à configuração de fábrica (como zerado)? O progresso da instrução é mantido.', () => { store.del('f3sim_flash'); this.r.flash = factory(); if (this.r.power !== 'off') { this.r.powerOff(); } this.toast('Rádio restaurado de fábrica. Ligue novamente.'); this.sync(); }));
     $('#btnExample').addEventListener('click', () => this.confirm('Carregar no rádio as redes de exemplo da Nota de Aula (FIXA1, FIXA2, HOP1, DADOS1 para mensagens, chave A1, hopset H1)? A configuração salva atual será substituída. Com o exemplo carregado, as tarefas de configuração não contam: para fazê-las, zere o rádio.', () => { this.r.flash = exampleConfig(); store.set('f3sim_flash', this.r.flash); if (this.r.power !== 'off') this.r.powerOff(); this.toast('Exemplo carregado. Ligue o rádio.'); this.sync(); }));
     $('#tglBurn').checked = this.settings.burn; $('#tglBurn').addEventListener('change', (e) => { this.settings.burn = this.r.burnOn = e.target.checked; this.saveSet(); });
@@ -2407,11 +2717,13 @@ const App = {
     $$('.kpos').forEach(e => e.textContent = pos); $$('.mic').forEach(b => { const rdy = Mic.ok || Mic.perm === 'granted'; b.dataset.s = Mic.live() ? 'on' : (Mic.err ? 'err' : (rdy ? 'ok' : '')); b.querySelector('span').textContent = Mic.live() ? 'ligado' : (Mic.err ? 'bloqueado' : (rdy ? 'pronto' : (b.classList.contains('dockmic') ? 'ativar' : 'toque para ativar antes do PTT'))); }); $$('.pull').forEach(b => b.setAttribute('aria-pressed', this.pulled));
     $$('[data-hw]').forEach(b => { const on = r.hw[b.dataset.hw]; b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? '✓' : 'fora'; });
     const st = Net.state === 'online' ? 'online' : Net.state; const nh = $('#netHelp'); if (nh) nh.hidden = Net.state !== 'sem conexão';
-    $$('.netdot').forEach(e => { e.dataset.s = Net.state; }); $$('.netlbl').forEach(e => e.textContent = st === 'online' ? 'Turma ' + Net.room() + ' · ' + this.peerCount() + ' rádio(s)' : (st === 'indisponível' ? 'Sem internet nesta página' : 'Rede: ' + st));
+    $$('.netdot').forEach(e => { e.dataset.s = Net.state; }); $$('.netlbl').forEach(e => e.textContent = st === 'online' ? (r.on ? 'No ar · ' + this.peerCount() + (this.peerCount() === 1 ? ' rádio no canal' : ' rádios no canal') : 'Conectado · rádio desligado') : (st === 'indisponível' ? 'Sem internet nesta página' : 'Rede: ' + st));
     $('#btnRepair').disabled = !r.hw.burned;
     $$('.rstate').forEach(e => e.textContent = r.power === 'fault' ? 'Queimado' : r.power === 'off' ? (r.hw.battery ? 'Desligado' : 'Sem bateria') : r.power === 'boot' ? 'Iniciando' : r.tx ? (Net.txs && Net.txs.voice === false ? 'TX sem microfone' : 'Transmitindo') : r.rx ? 'Recebendo' : 'Ligado');
   },
-  peerCount() { const t = Date.now(); return Object.values(Net.peers).filter(p => t - p.t < 16000).length + 1; },
+  // rádios ligados no mesmo canal (frequência ou hopset) que este, contando com ele
+  chanPeers() { const r = this.r, t = Date.now(); if (!r.on) return []; const n = r.net(), s = r.secNet(), f = (x) => x.transec === 'FIXED FREQ' ? fmtF(x.tx) : (x.txHop || x.hop || '-'), mine = [n, s].filter(Boolean).map(x => x.transec + '|' + f(x)); return Object.values(Net.peers).filter(p => t - p.t < 16000 && mine.includes(p.tr + '|' + p.f)); },
+  peerCount() { return this.chanPeers().length + 1; },
   // ---------- instrução ----------
   checkTasks() { let changed = false; TASKS.forEach(t => { if (!this.st['t_' + t.id] && !(t.cfg && this.f().ex) && t.ok(this)) { this.st['t_' + t.id] = true; changed = true; this.toast('Tarefa cumprida: ' + t.t); Sound.init(); } }); if (changed) { store.set('f3sim_ex', this.st); this.renderTasks(); } },
   renderTasks() {
@@ -2423,7 +2735,7 @@ const App = {
   renderNet() {
     if (!$('#peerList')) return; const t = Date.now(), r = this.r;
     const me = r.on ? { nm: r.cfg.rname, al: this.settings.nome, on: true, net: r.net().name, ct: r.net().crypto, tr: r.net().transec, f: r.net().transec === 'FIXED FREQ' ? fmtF(r.net().tx) : (r.net().txHop || r.net().hop || '-'), voc: r.net().voc, bps: r.net().bps, kh: (() => { const k = r.keyOf(r.net()); return k ? sha256hex(k.alg + ':' + k.tek).slice(0, 6).toUpperCase() : ''; })(), me: 1 } : { nm: 'Este rádio', on: false, me: 1 };
-    const list = [me].concat(Object.values(Net.peers).filter(p => t - p.t < 16000));
+    const list = [me].concat(this.chanPeers());
     const sigOf = (p) => p.on ? [p.tr, p.f, p.ct, p.kh, p.voc, p.bps].join('|') : '';
     const groups = {}; list.forEach(p => { const s = sigOf(p); if (s) groups[s] = (groups[s] || 0) + 1; });
     const pal = ['#2f6f3e', '#8a5a00', '#2a5d8a', '#8a2a4a', '#5a3d8a', '#3d7a7a']; const gi = {}; let n = 0;
