@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Simulador Falcon III (RF-7800V-HH). (c) 2026 1º Ten Veiga, Curso de Cavalaria da ESA. Todos os direitos reservados. Proibida a cópia, a redistribuição ou o uso comercial sem autorização do autor. -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -228,6 +229,8 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
     <h3>Fontes</h3>
     <p>Manual de Operação RF-7800V-HH (10515-0363-4204, Rev. A, 2014) · Manual Técnico RF-7800V-HH, COTER, 1ª Ed., 2018 · Nota de Aula Rádio VHF RF-7800V-HH, ESA, 2021 · Memento de configuração básica, Curso de Comunicações · Instrução de Comunicações Falcon III, CCav ESA.</p>
     <p>Curso de Cavalaria · Escola de Sargentos das Armas · 1º Ten Veiga</p>
+    <p style="font-size:13px">© 2026 1º Ten Veiga. Todos os direitos reservados. Simulador de instrução: é proibido copiar, redistribuir ou explorar comercialmente este programa, no todo ou em parte, sem autorização do autor. Harris e Falcon III são marcas da L3Harris, citadas apenas para identificar o equipamento.</p>
+    <p style="font-size:13px">Versão 2.1.1</p>
   </section>
 </aside>
 
@@ -2035,6 +2038,7 @@ const S3 = {
     const wrap = (x, y) => { const d = Math.min(0.69, Math.hypot(Math.max(0, Math.abs(x) - (W / 2 - 0.7)), Math.max(0, y + 0.7))); return 0.7 - Math.sqrt(0.49 - d * d); };   // acompanha o boleado da carcaça
     B.add(this.ext(cv, 0.5, 0.055, 12, (v) => { if (v.z > 0.3) v.z += dome(v.x, v.y); v.z -= wrap(v.x, v.y); }), 'olive2', 0, HR, zf - 0.3);
     B.add(new T.PlaneGeometry(4.0, 2.9), 'dark', 0, HR - 2.5, zf + 0.004);
+    { const sh = new T.Shape(cv.getPoints(12)); B.add(this.ext(sh, 0.3, 0, 12, (v) => { v.x *= 1.02; v.y = (v.y + 2.65) * 1.027 - 2.65; v.z -= wrap(v.x, v.y); }), 'dark', 0, HR, zf - 0.27); }   // fresta escura em volta da capa: lê como peça separada
     const logo = (w, h, tex, x, y) => { const d = this.decal(w, h, tex); d.position.set(x, HR + y, zcv + dome(x, y) - wrap(x, y) + 0.008); R.add(d); };
     logo(3.7, 0.69, this.ink(1024, 192, (g) => { g.font = 'italic 900 150px "Arial Black", "Helvetica Neue", Arial, sans-serif'; const tw = g.measureText('HARRIS').width; g.save(); g.translate(170, 160); g.scale(Math.min(1.15, 790 / tw), 1); g.fillText('HARRIS', 0, 0); g.restore(); g.beginPath(); g.moveTo(212, 92); g.lineTo(24, 180); g.lineTo(196, 122); g.closePath(); g.fill(); g.font = '700 30px Arial, sans-serif'; g.fillText('®', 978, 66); }), -0.1, -0.78);
     logo(2.9, 0.48, this.ink(768, 128, (g) => { g.font = 'italic 800 92px Arial, Helvetica, sans-serif'; g.fillText('FALCON', 16, 100); g.save(); g.transform(1, 0, -0.2, 1, 22, 0); [470, 512, 554].forEach(x => g.fillRect(x, 34, 21, 66)); g.fillRect(452, 30, 141, 9); g.fillRect(452, 95, 141, 9); g.restore(); g.font = '700 30px Arial, sans-serif'; g.fillText('®', 624, 62); }), 0.1, -4.22);
@@ -2059,6 +2063,7 @@ const S3 = {
     const ky = 3.5, kf = this.rr(5.95, 4.8, 0.75); kf.holes.push(this.rr(5.32, 4.17, 0.5)); B.add(this.ext(kf, 0.25, 0.07, 10), 'olive', 0, ky, zk - 0.12);
     B.add(new T.PlaneGeometry(5.4, 4.25), 'rubber', 0, ky, zk + 0.05);
     [[-1.2, 2.24], [1.2, 2.24], [-1.2, -2.24], [1.2, -2.24], [-2.81, -0.55], [2.81, -0.55]].forEach(([x, y]) => { B.add(new T.CylinderGeometry(0.1, 0.1, 0.05, 12), 'metalD', x, ky + y, zk + 0.205, PI / 2); });
+    [[-1.2, 2.3], [1.2, 2.3], [-1.2, -2.3], [1.2, -2.3], [-2.87, -0.55], [2.87, -0.55]].forEach(([x, y]) => B.add(new T.CylinderGeometry(0.21, 0.24, 0.3, 16), 'olive', x, ky + y, zk + 0.04, PI / 2));   // orelhas dos parafusos da moldura
     pt('keypad', 0, ky, zk + 0.45);
     const KEYS = [['S1', ''], ['S2', ''], ['S3', ''], ['S4', ''], ['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['0', ''], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['CLR', ''], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], ['ENT', '']];
     const atlas = this.tex(1024, 704, (g) => { g.fillStyle = '#141516'; g.fillRect(0, 0, 1024, 704); KEYS.forEach(([k, sub], i) => { g.save(); g.translate((i % 4) * 256, Math.floor(i / 4) * 176); this.legend(g, k, sub); g.restore(); }); });
@@ -2173,6 +2178,12 @@ const S3 = {
     const bk = new T.Mesh(new T.PlaneGeometry(4.2, 2.95), new T.MeshStandardMaterial({ map: back, roughness: 0.7, metalness: 0.1 })); bk.rotation.y = PI; bk.position.set(0, 4.9, zb - 0.012); R.add(bk);
     [[-3.1, 14.2], [3.1, 14.2], [-2.75, 0.75], [2.75, 0.75]].forEach(([x, y]) => { B.add(this.blob(0.5, 0.95, 0.6, 0.2, [4, 5, 4], 1), 'olive', x, y, zb - 0.12); B.add(new T.CylinderGeometry(0.09, 0.09, 0.52, 10), 'metalD', x, y, zb - 0.22, 0, 0, PI / 2); });
     B.add(this.lathe([[0.85, -0.24], [1.2, -0.24], [1.45, -0.2], [1.45, 0.02]], 36), 'metalD', 0, 0, zc); B.add(new T.CircleGeometry(0.86, 24), 'dark', 0, -0.2, zc, PI / 2);
+    // junção das duas metades da carcaça (linha ao longo das laterais), rasgos laterais e parafusos das costas
+    [-1, 1].forEach(sg => {
+      const seam = new T.PlaneGeometry(0.045, 13.6, 1, 56), sp = seam.attributes.position; for (let i = 0; i < sp.count; i++) { const y = sp.getY(i) + 7.6, z = sp.getX(i); sp.setXYZ(i, sg * (hw(y) + 0.004), y, zf - 0.86 + z); } seam.computeVertexNormals(); if (sg < 0) seam.index.array.reverse(); B.add(seam, 'dark');
+      const slot = new T.Shape(); slot.absarc(0, 1.4, 0.07, 0, PI, false); slot.absarc(0, -1.4, 0.07, PI, PI * 2, false); B.add(this.ext(slot, 0.02, 0, 6), 'dark', sg * (hw(5) + (sg > 0 ? 0 : 0.02)), 4.0, zb + 0.95, 0, sg * PI / 2);
+    });
+    [[-2.95, 1.7], [2.95, 1.7], [-3.05, 8.7], [3.05, 8.7]].forEach(([x, y]) => { B.add(new T.CylinderGeometry(0.2, 0.2, 0.03, 16), 'dark', x, y, zb - 0.004, PI / 2); B.add(new T.CylinderGeometry(0.13, 0.13, 0.05, 12), 'metalD', x, y, zb - 0.012, PI / 2); });
     B.into(R);
     this.applyHW(true);
   },
@@ -2573,8 +2584,11 @@ const App = {
     this.sync(); this.go(location.hash === '#painel' ? 'panel' : '3d', true);
   },
   // ---------- ações do rádio ----------
-  key(k) { Tutor.pressed(k); this.r.key(k); this.flash(k); },
-  ptt(w, on) { Sound.init(); if (on) this.r.pttDown(w); else this.r.pttUp(w); this.sync(); },
+  key(k) { Tutor.pressed(k); this.r.key(k); this.flash(k); this.buzz(8); },
+  buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} },   // toque tátil nas teclas (Android)
+  // mantém a tela acesa enquanto o simulador está aberto (rádio em escuta não pode apagar)
+  async awake() { try { if (navigator.wakeLock && !document.hidden && (!this.wl || this.wl.released)) this.wl = await navigator.wakeLock.request('screen'); } catch (e) {} },
+  ptt(w, on) { Sound.init(); if (on) { this.r.pttDown(w); this.buzz(15); } else this.r.pttUp(w); this.sync(); },
   burned() {
     this.sync(); setTimeout(() => this.notice('O rádio queimou. Você transmitiu sem antena: sem ela, a energia de RF não é irradiada, volta para o rádio (ROE alta) e queima o amplificador de potência. No rádio real é dano ao material, com parte e conserto. Para continuar: menu ☰ > Ajustes > Enviar à manutenção. E lembre: antena primeiro, bateria por último.'), 1400);
   },
@@ -2654,7 +2668,8 @@ const App = {
     $('#ctaTut').addEventListener('click', () => { this.tab('instr'); this.drawer(true); });
     Sound.needTap = () => this.needTap();
     $('#tapAudio').addEventListener('click', () => { Sound.init(); if (Sound.ctx) Sound.ctx.resume().catch(() => {}); Sound.tone(1200, 0.08, { type: 'sine', gain: 0.08 }); $('#tapAudio').hidden = true; this._tapShown = false; });
-    document.addEventListener('pointerdown', () => { if (Sound.ctx && Sound.ctx.state !== 'running') Sound.ctx.resume().catch(() => {}); }, true);
+    document.addEventListener('pointerdown', () => { if (Sound.ctx && Sound.ctx.state !== 'running') Sound.ctx.resume().catch(() => {}); this.awake(); }, true);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.awake(); });
     $('#btnTest').addEventListener('click', () => this.selfTest());
     Mic.onChange = () => this.sync(); Mic.permState().then(() => this.sync());
     $$('.mic').forEach(b => b.addEventListener('click', async () => { Sound.init(); const ok = await Mic.ensure(); this.toast(ok ? 'Microfone liberado. Ele só liga enquanto você segura o PTT.' : 'Microfone bloqueado: ' + Mic.err + '.', ok ? 4000 : 8000); }));
