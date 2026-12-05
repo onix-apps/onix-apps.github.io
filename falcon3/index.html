@@ -215,6 +215,10 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
     <h3>Rádios no seu canal</h3>
     <p>Aparecem os rádios ligados na mesma frequência (ou hopset) que o seu. Mesma cor = configuração igual, se ouvem. Cor diferente: confira CT/PT, chave, vocoder e BIT RATE.</p>
     <div style="overflow-x:auto"><table><thead><tr><th>Rádio</th><th>Rede</th><th>Freq/hopset</th><th>Cripto</th><th>Voz</th></tr></thead><tbody id="peerList"></tbody></table></div>
+    <h3>Posições no canal (rastreamento)</h3>
+    <p>Os rádios podem servir de "spot": cada um informa a própria posição e os outros, em alcance e com a mesma rede, recebem. No rádio real isso é visto num notebook com o aplicativo da Harris; aqui, neste quadro. Requer rede <b>CT</b> com APPS &gt; NAVIGATION &gt; ALLOW <b>YES</b>. O envio é pela tecla GPS (tela TAC CHAT) ou automático, em AUTO REPORT: PTT (a cada transmissão) ou TIMED (a cada 30 s). Você no centro, norte em cima.</p>
+    <canvas id="posMap" width="300" height="300" style="width:100%;max-width:300px;display:block;margin:6px auto;background:#0005;border-radius:12px"></canvas>
+    <ul class="log" id="posList"></ul>
     <h3>Registro de escuta</h3>
     <ul class="log" id="netLog"></ul>
     <h3>Testar som e microfone</h3>
@@ -231,6 +235,11 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
     <h3>Rádio</h3>
     <label class="toggle"><input type="checkbox" id="tglBurn"> Queimar o rádio se transmitir sem antena</label>
     <label class="toggle"><input type="checkbox" id="tglEco"> Estação ECO: quando não há outro rádio no seu canal, ela repete a sua voz e responde às mensagens (para treinar sozinho)</label>
+    <p style="font-size:14px">Configuração da ECO. Em branco, ela copia a sua rede. Mude algo (por exemplo, a TEK) para ver o que acontece quando dois rádios não batem: o Registro de escuta, na aba Rede, diz o motivo.</p>
+    <label class="f" for="ecoF">Frequência da ECO, em MHz (vazio = a sua)</label><input id="ecoF" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="igual à sua">
+    <label class="f" for="ecoCt">Criptografia da ECO</label><select id="ecoCt"><option value="">Igual à sua</option><option value="PT">PT (em claro)</option><option value="CT">CT (cifrada)</option></select>
+    <label class="f" for="ecoTek">TEK da ECO, em hexadecimal (vazio = a sua)</label><input id="ecoTek" maxlength="64" autocomplete="off" placeholder="igual à sua">
+    <label class="f" for="ecoVoc">Vocoder da ECO</label><select id="ecoVoc"><option value="">Igual ao seu</option><option value="CLR">CLR</option><option value="MELP">MELP</option><option value="CVSD">CVSD</option></select>
     <button class="btn" id="btnRepair" disabled>Enviar à manutenção</button>
     <button class="btn" id="btnExample">Carregar redes de exemplo</button><button class="btn warn" id="btnFactory">Voltar à fábrica</button>
     <p>O rádio guarda a configuração deste aparelho. Como no real, só o que foi salvo com SAVE volta depois de desligar.</p>
@@ -245,7 +254,7 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
     <p>Manual de Operação RF-7800V-HH (10515-0363-4204, Rev. A, 2014) · Manual Técnico RF-7800V-HH, COTER, 1ª Ed., 2018 · Nota de Aula Rádio VHF RF-7800V-HH, ESA, 2021 · Memento de configuração básica, Curso de Comunicações · Instrução de Comunicações Falcon III, CCav ESA.</p>
     <p>Curso de Cavalaria · Escola de Sargentos das Armas · 1º Ten Veiga</p>
     <p style="font-size:13px">© 2026 1º Ten Veiga. Todos os direitos reservados. Simulador de instrução: é proibido copiar, redistribuir ou explorar comercialmente este programa, no todo ou em parte, sem autorização do autor. Harris e Falcon III são marcas da L3Harris, citadas apenas para identificar o equipamento.</p>
-    <p style="font-size:13px">Versão 2.3</p>
+    <p style="font-size:13px">Versão 2.4</p>
   </section>
 </aside>
 
@@ -1209,7 +1218,7 @@ class HomeScr extends Scr {
     else if (f === 'SPKR') { r.cfg.audio.spk = r.cfg.audio.spk === 'ENABLED' ? 'DISABLED' : 'ENABLED'; Sound.setSpeaker(r.cfg.audio.spk === 'ENABLED'); }
     else if (f === 'EDIT') r.push(netParams(r, n, 'PGM/NETS/NET["' + n.name + '"]'));
     else if (f === '>>>') this.skp = 1 - this.skp;
-    else if (f === 'GPS') r.info(n.crypto === 'CT' ? (r.gpsLocked() ? 'REPORT SENT' : 'NO CURRENT POSITION FIX') : 'NOT IN CT MODE');
+    else if (f === 'GPS') { r.info(n.crypto === 'CT' ? (r.gpsLocked() ? 'REPORT SENT' : 'NO CURRENT POSITION FIX') : 'NOT IN CT MODE'); if (n.crypto === 'CT' && r.gpsLocked()) Net.sendPos(n); }
     else if (f === 'STAT') { this.page = 0; }
     else if (f === 'CALL') r.info(n.ca === 'NONE' ? 'CURRENT NET NOT APPLICABLE FOR CALLS' : 'NO CONTACT SELECTED');
     else if (f === 'MSG') r.push(newMsgMenu(r));
@@ -1813,6 +1822,7 @@ const Net = {
   presence() {
     const r = this.r; if (!this.cli || !this.cli.ok || !r || !r.on) return;
     const seen = new Set();
+    { const n = r.net(); if (n.apps && /TIMED/.test(n.apps.auto || '') && Date.now() - this.lastPos > 30000) this.sendPos(n); }
     [r.net(), r.secNet()].forEach(n => {
       const t = n && r.topicOf(n, 'tx'); if (!t || seen.has(t)) return; seen.add(t); const k = r.keyOf(n);
       this.send(this.chan(t), { v: 2, k: 'p', src: this.id, id: this.id, nm: r.cfg.rname, al: App.settings.nome || '', on: true, net: n.name, ct: n.crypto, tr: n.transec, f: n.transec === 'FIXED FREQ' ? fmtF(n.tx) : (n.txHop || n.hop || '-'), voc: n.voc, bps: n.bps, kh: k ? sha256hex(k.alg + ':' + k.tek).slice(0, 6).toUpperCase() : '', sec: n === r.net() && r.secNet() ? r.secNet().name : '' });
@@ -1846,26 +1856,57 @@ const Net = {
   // Quando não há outro rádio no canal, uma estação de mentira (ECO) devolve a voz que acabou de ser transmitida e
   // responde às mensagens de texto. Ela passa pelo mesmo caminho de recepção de um rádio de verdade (regras, chave, bipes).
   ecoOn() { return App.settings.eco !== false && !!this.r && this.r.on && App.chanPeers().length === 0; },
-  ecoSig(n) { return this.r.sig(Object.assign({}, n, { tx: n.rx, txHop: n.rxHop })); },
+  // A ECO pode ter configuração própria (Ajustes): frequência, CT/PT, TEK e vocoder. Campo vazio = igual à sua rede.
+  // Com algo diferente, ela deixa de entender (e você deixa de entendê-la), e o Registro de escuta diz o motivo.
+  ecoNet(n) { const c = App.settings.ecoCfg || {}, m = Object.assign({}, n, { tx: n.rx, txHop: n.rxHop }); if (c.ct === 'PT' || c.ct === 'CT') m.crypto = c.ct; if (c.voc) m.voc = c.voc; else if (m.crypto !== n.crypto) m.voc = m.crypto === 'CT' ? 'MELP' : (n.transec === 'FIXED FREQ' && n.ca === 'NONE' ? 'CLR' : n.voc); return m; },
+  ecoKey(n) { const c = App.settings.ecoCfg || {}, k = this.r.keyOf(n) || { alg: 'AES_128', tek: '0'.repeat(32) }; return /^[0-9A-F]+$/.test(c.tek || '') ? { alg: k.alg, tek: c.tek.padStart(k.tek.length, '0').slice(-k.tek.length) } : k; },
+  ecoSig(n) { return this.r.sig(this.ecoNet(n)); },
+  // por que a ECO não entende a sua transmissão ([] = entende; null = nem ouve, está em outra frequência)
+  ecoWhy(n, sig) {
+    const c = App.settings.ecoCfg || {}, r = this.r, f = parseFloat(String(c.f || '').replace(',', '.'));
+    if (f > 0) { if (sig.kind !== 'FF') return null; if (Math.abs(f - n.tx) > 1e-6) return null; }
+    const m = Object.assign(this.ecoNet(n), { rx: n.tx, rxHop: n.txHop }), res = r.judge(m, sig), why = ['analog', 'digital', 'override'].includes(res.r) ? [] : (res.why && res.why.length ? res.why.slice() : ['rede diferente']);
+    if (!why.length && sig.ct === 'CT' && m.crypto === 'CT') { const a = r.keyOf(n), b = this.ecoKey(n); if (!a || a.alg + a.tek !== b.alg + b.tek) why.push('chave criptográfica diferente (confira o HASH)'); }
+    return why;
+  },
+  ecoInfo(me) { const n = this.r.net(), c = App.settings.ecoCfg || {}, m = this.ecoNet(n), k = m.crypto === 'CT' ? this.ecoKey(n) : null, f = parseFloat(String(c.f || '').replace(',', '.')); return Object.assign({}, me, { nm: 'ECO', al: 'estação de teste (configure em Ajustes)', me: 0, f: f > 0 ? fmtF(f) : me.f, ct: m.crypto, voc: m.voc, kh: k ? sha256hex(k.alg + ':' + k.tek).slice(0, 6).toUpperCase() : '' }); },
+  ecoDeaf(n, why) { const c = App.settings.ecoCfg || {}; this.addLog({ dir: 'TX', net: n.name, txt: why === null ? 'a estação ECO não ouviu: ela está em ' + c.f + ' MHz, outra frequência' : 'a estação ECO recebeu o sinal, mas não entendeu: ' + why.join('; ') }); },
   eco(st) {
-    if (!st.rec || !st.rec.length || !this.ecoOn()) return;
-    const r = this.r, n = st.net, t = r.topicOf(n, 'rx'); if (!t) return; const c = this.chan(t), id = 'eco-' + Date.now(), key = r.keyOf(n), frames = st.rec.slice();
+    if (!this.ecoOn() || st.voice === false) return;
+    const r = this.r, n = st.net, t = r.topicOf(n, 'rx'); if (!t) return; const why = this.ecoWhy(n, st.sig); if (why === null || !st.rec || (!st.rec.length && !why.length)) { if (why === null) this.ecoDeaf(n, null); return; }
+    if (why.length) this.ecoDeaf(n, why);
+    // se entendeu, repete a sua voz; se não, faz uma chamada de teste (três tons) com a configuração dela
+    const tone = () => Float32Array.from({ length: 1600 }, (_, i) => Math.sin(i * 2 * Math.PI * 660 / 8000) * 0.4 * (i % 800 < 560 ? 1 : 0));
+    const c = this.chan(t), id = 'eco-' + Date.now(), m = this.ecoNet(n), key = this.ecoKey(n), frames = why.length ? [tone(), tone(), tone(), tone(), tone()] : st.rec.slice();
     const feed = (o) => { this.q = this.q.then(() => this.handle(c, Object.assign({ v: 2, id, src: 'ECO', nm: 'ECO', sig: this.ecoSig(n) }, o))).catch(() => {}); };
     setTimeout(async () => {
       if (!r.on || r.tx || !r.listenNets().includes(n)) return; feed({ k: 's' });
-      for (const pcm of frames) { if (!r.on || r.tx) break; let d = ADPCM.enc(pcm); if (n.crypto === 'CT' && key) d = await Crypt.enc(key, d); feed({ k: 'a', d: b64.e(d) }); await new Promise(z => setTimeout(z, 195)); }
+      for (const pcm of frames) { if (!r.on || r.tx) break; let d = ADPCM.enc(pcm); if (m.crypto === 'CT') d = await Crypt.enc(key, d); feed({ k: 'a', d: b64.e(d) }); await new Promise(z => setTimeout(z, 195)); }
       feed({ k: 'e' });
     }, 900);
   },
   ecoMsg(n, body) {
-    if (!this.ecoOn()) return; const r = this.r, t = r.topicOf(n, 'rx'); if (!t) return; const c = this.chan(t);
+    if (!this.ecoOn()) return; const r = this.r, t = r.topicOf(n, 'rx'); if (!t) return; const c = this.chan(t), why = this.ecoWhy(n, Object.assign(r.sig(n), { data: 1 }));
+    if (why === null || why.length) return this.ecoDeaf(n, why);
     setTimeout(async () => {
       if (!r.on) return; const txt = body.type === 'ALERT' ? 'ECO: ALERTA RECEBIDO' : 'ECO: RECEBIDO "' + String(body.text).slice(0, 110) + '"';
       let data = new TextEncoder().encode(JSON.stringify({ type: body.type === 'SMS' ? 'SMS' : 'TXT', to: r.cfg.rname, text: txt }));
-      if (n.crypto === 'CT') { const key = r.keyOf(n); if (!key) return; data = await Crypt.enc(key, data); }
+      if (n.crypto === 'CT') data = await Crypt.enc(this.ecoKey(n), data);
       const p = { v: 2, id: 'eco-m' + Date.now(), src: 'ECO', nm: 'ECO', sig: Object.assign(this.ecoSig(n), { data: 1 }), k: 'm', d: b64.e(data) };
       this.q = this.q.then(() => this.handle(c, p)).catch(() => {});
     }, 1800);
+  },
+  // ---------- relatório de posição (rastreamento) ----------
+  // Como nos rádios usados de "spot": em rede CT com APPS > NAVIGATION > ALLOW YES, o rádio manda a própria posição
+  // (tecla GPS, a cada PTT ou a cada 30 s, conforme AUTO REPORT). Vai cifrada com a TEK; quem tem a mesma rede a recebe.
+  pos: {}, lastPos: 0,
+  async sendPos(n) {
+    const r = this.r; if (!r.on || !n || n.crypto !== 'CT' || !n.apps || n.apps.nav !== 'YES' || !r.gpsLocked()) return false;
+    const key = r.keyOf(n), t = r.topicOf(n, 'tx'); if (!key || !t) return false; Geo.poll(); const g = Geo.cur(); this.lastPos = Date.now();
+    const d = b64.e(await Crypt.enc(key, new TextEncoder().encode(JSON.stringify({ lat: +g.lat.toFixed(6), lon: +g.lon.toFixed(6) }))));
+    if (this.cli && this.cli.ok) this.send(this.chan(t), { v: 2, id: this.id + '-g' + Date.now(), src: this.id, nm: r.cfg.rname, sig: Object.assign(r.sig(n), { data: 1 }), k: 'g', d });
+    if (this.ecoOn()) { const w = this.ecoWhy(n, r.sig(n)); if (w && !w.length) this.pos.ECO = { nm: 'ECO', lat: g.lat + 0.0031, lon: g.lon + 0.0022, t: Date.now() }; }
+    this.upd(); return true;
   },
   // mensagem de texto (dados) no canal da rede atual; CT vai cifrada com a chave
   async sendMsg(n, body) {
@@ -1894,7 +1935,7 @@ const Net = {
     }
     this.addLog({ dir: 'RX', net: net.name, from: p.nm, res: 'none', why: ['mensagem de texto não recebida: ' + why.join('; ')] });
   },
-  txStop() { const st = this.txs; if (!st) return; st.alive = false; Mic.stop(); clearInterval(st.car); setTimeout(() => { if (this.cli && this.cli.ok) this.send(st.ch, { v: 2, id: st.sid, src: this.id, k: 'e' }); }, 250); this.txs = null; this.eco(st); },
+  txStop() { const st = this.txs; if (!st) return; st.alive = false; Mic.stop(); clearInterval(st.car); setTimeout(() => { if (this.cli && this.cli.ok) this.send(st.ch, { v: 2, id: st.sid, src: this.id, k: 'e' }); }, 250); this.txs = null; this.eco(st); if (st.net.apps && /PTT/.test(st.net.apps.auto || '')) this.sendPos(st.net); },
   // ---------- recepção ----------
   // o que não abre com a chave do canal, vem grande demais, malformado ou em enxurrada é descartado
   async onMsg(topic, bytes) {
@@ -1910,6 +1951,7 @@ const Net = {
     if (p.k === 'p') { const o = {}; ['id', 'nm', 'al', 'net', 'ct', 'tr', 'f', 'voc', 'bps', 'kh', 'sec'].forEach(k => { o[k] = String(p[k] == null ? '' : p[k]).slice(0, 24); }); o.id = p.src; o.on = true; o.t = now; if (Object.keys(this.peers).length < 200 || this.peers[o.id]) { this.peers[o.id] = o; this.upd(); } return; }
     if (!this.r || !this.r.on) return; if (p.k !== 'e' && (!p.sig || typeof p.sig !== 'object')) return;
     const nets = this.r.listenNets().filter(n => this.r.topicOf(n, 'rx') === c.t);
+    if (p.k === 'g') { for (const n of nets) { const key = this.r.keyOf(n); if (!key || !n.apps || n.apps.nav !== 'YES' || typeof p.d !== 'string') continue; try { const g = JSON.parse(new TextDecoder().decode(await Crypt.dec(key, b64.d(p.d)))); if (Math.abs(g.lat) <= 90 && Math.abs(g.lon) <= 180) { this.pos[p.src] = { nm: p.nm, lat: +g.lat, lon: +g.lon, t: Date.now() }; this.upd(); } } catch (e) {} break; } return; }
     if (p.k === 'm') { if (nets.length && typeof p.d === 'string') await this.rxMsg(nets, p); return; }
     for (const n of nets) {
       if (p.k === 'e') { this.r.onRx(n, { k: 'e', id: p.id }); continue; }
@@ -2690,8 +2732,7 @@ const App = {
   mark(k) { if (this.st[k]) return; this.st[k] = true; store.set('f3sim_ex', this.st); this.checkTasks(); },
   // ---------- modos: 3D x painel ----------
   go(m, instant) {
-    if (m === 'panel' && this.mode === '3d' && !instant) { S3.view('painel'); S3.orbit.goal.cb = () => this.setMode('panel'); setTimeout(() => this.mode !== 'panel' && this.setMode('panel'), 1200); return; }
-    this.setMode(m); if (m === '3d' && !instant) { S3.orbit.dist = 18; S3.view('tres-quartos'); }
+    this.setMode(m);   // troca direta: a animação de aproximação travava no celular
   },
   setMode(m) {
     this.mode = m; document.body.dataset.mode = m; S3.active = m === '3d';
@@ -2755,6 +2796,7 @@ const App = {
     $('#btnFactory').addEventListener('click', () => this.confirm('Voltar o rádio à configuração de fábrica (como zerado)? O progresso da instrução é mantido.', () => { store.del('f3sim_flash'); this.r.flash = factory(); if (this.r.power !== 'off') { this.r.powerOff(); } this.toast('Rádio restaurado de fábrica. Ligue novamente.'); this.sync(); }));
     $('#btnExample').addEventListener('click', () => this.confirm('Carregar no rádio as redes de exemplo da Nota de Aula (FIXA1, FIXA2, HOP1, DADOS1 para mensagens, chave A1, hopset H1)? A configuração salva atual será substituída. Com o exemplo carregado, as tarefas de configuração não contam: para fazê-las, zere o rádio.', () => { this.r.flash = exampleConfig(); store.set('f3sim_flash', this.r.flash); if (this.r.power !== 'off') this.r.powerOff(); this.toast('Exemplo carregado. Ligue o rádio.'); this.sync(); }));
     $('#tglEco').checked = this.settings.eco !== false; $('#tglEco').addEventListener('change', (e) => { this.settings.eco = e.target.checked; this.saveSet(); this.renderNet(); this.sync(); });
+    const ec = this.settings.ecoCfg = Object.assign({ f: '', ct: '', tek: '', voc: '' }, this.settings.ecoCfg); [['#ecoF', 'f'], ['#ecoCt', 'ct'], ['#ecoTek', 'tek'], ['#ecoVoc', 'voc']].forEach(([q, k]) => { const e = $(q); e.value = ec[k]; e.addEventListener('change', () => { ec[k] = e.value.trim().toUpperCase(); e.value = ec[k]; this.saveSet(); this.renderNet(); }); });
     $('#tglBurn').checked = this.settings.burn; $('#tglBurn').addEventListener('change', (e) => { this.settings.burn = this.r.burnOn = e.target.checked; this.saveSet(); });
     $('#btnRepair').addEventListener('click', () => { if (!this.r.hw.burned) return this.toast('O rádio está em ordem.'); this.r.repair(); S3.smoke && S3.smoke(false); this.toast('Rádio voltou da manutenção. Rosqueie a antena antes de transmitir.', 6000); this.sync(); });
     $('#btnReset').addEventListener('click', () => this.confirm('Apagar o progresso da instrução?', () => { this.st = {}; store.set('f3sim_ex', {}); this.renderTasks(); }));
@@ -2826,7 +2868,8 @@ const App = {
   renderNet() {
     if (!$('#peerList')) return; const t = Date.now(), r = this.r;
     const me = r.on ? { nm: r.cfg.rname, al: this.settings.nome, on: true, net: r.net().name, ct: r.net().crypto, tr: r.net().transec, f: r.net().transec === 'FIXED FREQ' ? fmtF(r.net().tx) : (r.net().txHop || r.net().hop || '-'), voc: r.net().voc, bps: r.net().bps, kh: (() => { const k = r.keyOf(r.net()); return k ? sha256hex(k.alg + ':' + k.tek).slice(0, 6).toUpperCase() : ''; })(), me: 1 } : { nm: 'Este rádio', on: false, me: 1 };
-    const list = [me].concat(this.chanPeers()); if (Net.ecoOn()) list.push(Object.assign({}, me, { nm: 'ECO', al: 'estação de teste: repete o que você transmite', me: 0 }));
+    const list = [me].concat(this.chanPeers()); if (Net.ecoOn() && r.on) list.push(Net.ecoInfo(me));
+    this.renderPos();
     const sigOf = (p) => p.on ? [p.tr, p.f, p.ct, p.kh, p.voc, p.bps].join('|') : '';
     const groups = {}; list.forEach(p => { const s = sigOf(p); if (s) groups[s] = (groups[s] || 0) + 1; });
     const pal = ['#2f6f3e', '#8a5a00', '#2a5d8a', '#8a2a4a', '#5a3d8a', '#3d7a7a']; const gi = {}; let n = 0;
@@ -2834,6 +2877,18 @@ const App = {
       return `<tr${p.me ? ' class="me"' : ''}><td>${col ? `<i class="sw" style="background:${col}"></i>` : '<i class="sw"></i>'}${esc(p.nm)}${p.al ? '<br><small>' + esc(p.al) + '</small>' : ''}</td><td>${p.on ? esc(p.net) : 'desligado'}</td><td class="num">${p.on ? esc(p.f) : ''}</td><td>${p.on ? esc(p.ct) + (p.kh ? ' <small>' + esc(p.kh) + '</small>' : '') : ''}</td><td>${p.on ? esc(p.voc + ' ' + p.bps) : ''}</td></tr>`; }).join('');
     $('#netLog').innerHTML = Net.log.slice(0, 12).map(e => `<li><time>${e.t.toTimeString().slice(0, 8)}</time> ${e.dir === 'TX' ? '⬆' : '⬇'} <b>${esc(e.net)}</b> ${e.dir === 'RX' ? 'de ' + esc(e.from || '?') + ': ' + esc(({ analog: 'voz recebida (analógica)', digital: 'voz recebida (digital)', override: 'voz em claro numa rede CT', muted: 'sinal, mas squelch fechado', noise: 'só ruído', none: 'sinal sem sincronismo', carrier: 'portadora sem voz', msg: 'mensagem de texto recebida' })[e.res] || e.res) + (e.why && e.why.length ? '<br><small>' + esc(e.why.join('; ')) + '</small>' : '') : esc(e.txt || '')}</li>`).join('') || '<li class="empty">Nada transmitido ou recebido ainda.</li>';
     $('#brokerLbl').textContent = Net.url ? Net.url.replace('wss://', '').split('/')[0] : '-';
+  },
+  // ---------- posições recebidas (rastreamento, como os rádios usados de "spot") ----------
+  renderPos() {
+    const cv = $('#posMap'); if (!cv) return; const g = cv.getContext('2d'), W = cv.width, c = W / 2, me = Geo.cur(), t = Date.now(), R = Math.PI / 180;
+    const L = Object.values(Net.pos).filter(p => t - p.t < 300000).map(p => { const dy = (p.lat - me.lat) * 111320, dx = (p.lon - me.lon) * 111320 * Math.cos(me.lat * R); return { nm: p.nm, d: Math.hypot(dx, dy), az: (Math.atan2(dx, dy) / R + 360) % 360, dx, dy, age: Math.round((t - p.t) / 1000) }; });
+    const max = Math.max(100, ...L.map(p => p.d)), sc = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 1e6, 1e7].find(x => x >= max) || max, k = (c - 22) / sc;
+    g.clearRect(0, 0, W, W); g.strokeStyle = '#ffffff22'; g.fillStyle = '#b9bea6'; g.font = '600 11px sans-serif'; g.textAlign = 'center';
+    [1, 0.5].forEach(f => { g.beginPath(); g.arc(c, c, (c - 22) * f, 0, 7); g.stroke(); g.fillText((sc * f >= 1000 ? sc * f / 1000 + ' km' : sc * f + ' m'), c, c - (c - 22) * f - 4); });
+    g.beginPath(); g.moveTo(c, 18); g.lineTo(c, W - 18); g.moveTo(18, c); g.lineTo(W - 18, c); g.stroke(); g.fillText('N', c, 12);
+    g.fillStyle = '#b6e24a'; g.beginPath(); g.arc(c, c, 5, 0, 7); g.fill();
+    L.forEach(p => { const x = c + p.dx * k, y = c - p.dy * k; g.fillStyle = '#e8661a'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.fillStyle = '#eef0e2'; g.fillText(p.nm, x, y - 9); });
+    $('#posList').innerHTML = L.length ? L.map(p => `<li><b>${esc(p.nm)}</b> a ${p.d >= 1000 ? (p.d / 1000).toFixed(1) + ' km' : Math.round(p.d) + ' m'}, azimute ${String(Math.round(p.az)).padStart(3, '0')}° <small>(há ${p.age} s)</small></li>`).join('') : '<li class="empty">Nenhuma posição recebida ainda.</li>';
   },
   // ---------- rótulos das partes (3D) ----------
   labels() { $('#labels').innerHTML = PARTS.map(([a, n, t]) => `<button class="lab" data-a="${a}" title="${esc(t)}">${n}</button>`).join(''); $('#labels').addEventListener('click', (e) => { const b = e.target.closest('.lab'); if (!b) return; const p = PARTS.find(x => x[0] === b.dataset.a); $('#partInfo').innerHTML = `<b>${p[1]}. ${esc(p[2])}</b> ${esc(p[3])}`; $('#partInfo').hidden = false; }); },
