@@ -92,6 +92,12 @@ body[data-mode="panel"] #v3d,body[data-mode="3d"] #vpanel{visibility:hidden;poin
 .pbar .ptt{flex:1;min-height:66px;font-size:22px;border-radius:16px}.pbar .ptt small{font-size:13px}
 .pbar .vb{flex:none;width:66px;border-radius:16px;background:#15170f;border:1px solid #ffffff18;font:700 12px/1.1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.06em;color:var(--ink2);display:flex;flex-direction:column;align-items:center;justify-content:center}.pbar .vb b{font-size:26px;color:var(--ink);line-height:1}
 @media(min-width:760px){.dock{flex-direction:column}}
+/* chave: o mostrador é o próprio botão de puxar, com as setas coladas dos dois lados */
+.knobc .dial.pull{flex:1 1 auto;min-width:0;min-height:56px;padding:0 6px;background:radial-gradient(circle at 50% 35%,#2a2b28,#0c0d0b);border:1px solid #ffffff22;color:#fff;letter-spacing:0}
+.knobc .dial.pull small{font:600 11px 'Barlow Condensed','Arial Narrow',sans-serif;color:#b9bea6;letter-spacing:.05em;text-transform:uppercase}
+.knobc .dial.pull[aria-pressed=true]{background:var(--orange);border-color:#fff}.knobc .dial.pull[aria-pressed=true] small{color:#fff}
+.knobc .kb{width:72px}#ctaTut{flex:none;min-height:56px;padding:0 16px;font-size:17px}
+#partInfo{bottom:calc(92px + var(--safe))}
 </style>
 <main>
   <section id="v3d" aria-label="Modelo 3D do rádio">
@@ -99,8 +105,7 @@ body[data-mode="panel"] #v3d,body[data-mode="3d"] #vpanel{visibility:hidden;poin
     <div id="labels" hidden></div>
     <div id="partInfo" hidden></div>
     <div class="dock ctl">
-      <div class="drow"><button class="big alt" id="ctaTut">Tutorial</button><button class="big" data-go="panel">Abrir painel ▸</button></div>
-      <div class="drow knobc"><button class="pull" aria-pressed="false">PUXAR</button><button class="kb" data-turn="-1" aria-label="Girar chave para a esquerda">◄</button><div class="dial"><small>CHAVE</small><b class="kpos">OFF</b></div><button class="kb" data-turn="1" aria-label="Girar chave para a direita">►</button></div>
+      <div class="drow knobc"><button class="big alt" id="ctaTut">Tutorial</button><button class="kb" data-turn="-1" aria-label="Girar chave para a esquerda">◄</button><button class="dial pull" aria-pressed="false" aria-label="Puxar a chave de funções"><small>CHAVE · toque para puxar</small><b class="kpos">OFF</b></button><button class="kb" data-turn="1" aria-label="Girar chave para a direita">►</button></div>
     </div>
   </section>
 
@@ -144,10 +149,10 @@ body.lit .k b,body.lit .k i,body.lit .k small{color:#ecffcf;text-shadow:0 0 6px 
 </style>
   <section id="vpanel" aria-label="Painel do rádio">
     <div class="face">
-      <div class="prow ctl knobc"><button class="pull" aria-pressed="false">PUXAR</button><button class="kb" data-turn="-1" aria-label="Girar chave para a esquerda">◄</button><div class="dial"><small>CHAVE</small><b class="kpos">OFF</b></div><button class="kb" data-turn="1" aria-label="Girar chave para a direita">►</button></div>
+      <div class="prow ctl knobc"><button class="kb" data-turn="-1" aria-label="Girar chave para a esquerda">◄</button><button class="dial pull" aria-pressed="false" aria-label="Puxar a chave de funções"><small>CHAVE · toque para puxar</small><b class="kpos">OFF</b></button><button class="kb" data-turn="1" aria-label="Girar chave para a direita">►</button></div>
       <div class="bezel"><span class="state rstate">Desligado</span><canvas id="lcd" width="400" height="240" aria-label="Tela do rádio"></canvas></div>
       <div id="keys" class="keys" role="group" aria-label="Teclado do rádio"></div>
-      <div class="pbar"><button class="vb" data-vol="-1" aria-label="Volume menos">VOL<b>−</b></button><button class="ptt" id="pttU" data-ptt="1">PTT<small>segure para falar</small></button><button class="ptt low" id="pttL" data-ptt="2" hidden>PTT<small>inferior</small></button><button class="vb" data-vol="1" aria-label="Volume mais">VOL<b>+</b></button></div>
+      <div class="pbar"><button class="vb" data-vol="-1" aria-label="Volume menos">VOL<b>−</b></button><button class="ptt" id="pttU" data-ptt="1">PTT<small>superior</small></button><button class="ptt low" id="pttL" data-ptt="2">PTT<small>inferior</small></button><button class="vb" data-vol="1" aria-label="Volume mais">VOL<b>+</b></button></div>
       <p class="phint">Segure o PTT para falar. No computador: números, Enter (ENT), Esc (CLR), F1 a F4, espaço (PTT), [ e ] (chave), P (puxar).</p>
     </div>
   </section>
@@ -240,7 +245,7 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
     <p>Manual de Operação RF-7800V-HH (10515-0363-4204, Rev. A, 2014) · Manual Técnico RF-7800V-HH, COTER, 1ª Ed., 2018 · Nota de Aula Rádio VHF RF-7800V-HH, ESA, 2021 · Memento de configuração básica, Curso de Comunicações · Instrução de Comunicações Falcon III, CCav ESA.</p>
     <p>Curso de Cavalaria · Escola de Sargentos das Armas · 1º Ten Veiga</p>
     <p style="font-size:13px">© 2026 1º Ten Veiga. Todos os direitos reservados. Simulador de instrução: é proibido copiar, redistribuir ou explorar comercialmente este programa, no todo ou em parte, sem autorização do autor. Harris e Falcon III são marcas da L3Harris, citadas apenas para identificar o equipamento.</p>
-    <p style="font-size:13px">Versão 2.2</p>
+    <p style="font-size:13px">Versão 2.3</p>
   </section>
 </aside>
 
@@ -2066,7 +2071,7 @@ const S3 = {
     B.add(this.blob(W, HR, DM, 0.7, [38, 88, 24], 4, (v) => {
       const z0 = v.z; v.y += HR / 2;
       const wb = Math.max(0, Math.min(1, -z0 / (DM / 2))), wf = Math.max(0, Math.min(1, z0 / (DM / 2)));
-      if (wb > 0) { const dx = v.x - 0.45; v.z -= (this.D - DM) * wb * (1 - ss(0.55, dx < 0 ? 4.0 : 3.1, Math.abs(dx))) * ss(8.6, 13.1, v.y); }
+      if (wb > 0) { const dx = v.x - 0.45; v.z -= (this.D - DM) * wb * (1 - ss(0.55, dx < 0 ? 4.0 : 3.1, Math.abs(dx))) * ss(7.9, 13.3, v.y); }
       v.z -= 0.35 * wf * (1 - ss(5.75, 6.35, v.y));
       v.y -= 0.45 * ss(2.7, 3.73, Math.abs(v.x)) * ss(HR - 2.2, HR, v.y);
       v.x *= hw(v.y) / (W / 2); v.z += zc;
@@ -2214,6 +2219,9 @@ const S3 = {
       Q.add(this.lathe([[1.3, 0.0], [1.3, 0.22], [1.2, 0.3], [0.66, 0.3], [0.62, 0.22], [0.5, 0.2], [0.5, 0.0]], 36), 'black', 0, -0.03, bz2); Q.add(new T.CylinderGeometry(0.36, 0.36, 0.06, 20), 'metal', 0, 0.09, bz2);
       [-1, 1].forEach(s => { Q.add(this.ext(this.rr(1.25, 1.0, 0.12), 0.05, 0.02, 4), 'metal', s * 2.35, -0.02, bz2, -PI / 2); Q.add(new T.CylinderGeometry(0.12, 0.12, 0.05, 10), 'metalD', s * 2.5, 0.07, bz2); });
       Q.into(bat, { bat: 1 }).forEach(m => this.pick.push(m)); pt('bat', 0, -4.4, zk, bat);
+      // esparadrapo com o nome do operador, escrito à caneta (como se faz na tropa)
+      this.tapeCv = document.createElement('canvas'); this.tapeCv.width = 512; this.tapeCv.height = 136; this.tapeTex = new T.CanvasTexture(this.tapeCv); this.tapeTex.encoding = T.sRGBEncoding; this.tapeTex.anisotropy = 4;
+      const tape = this.tape = new T.Mesh(new T.PlaneGeometry(4.5, 1.2), new T.MeshStandardMaterial({ map: this.tapeTex, transparent: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); tape.position.set(-0.15, -1.75, zk + 0.012); tape.rotation.z = 0.035; tape.visible = false; bat.add(tape);
       const lb = this.decal(4.4, 2.0, this.ink(512, 232, (g) => { g.textAlign = 'center'; g.font = 'bold 40px Arial, Helvetica, sans-serif'; g.fillText('Li-ION BATTERY', 256, 62); g.font = '28px Arial, Helvetica, sans-serif'; g.fillText('12041-2200-02', 256, 112); g.fillText('HIGH CAPACITY  10.8 V', 256, 152); g.fillText('RECHARGEABLE', 256, 192); }), 0xb9bfa6); lb.rotation.y = PI; lb.position.set(0, -4.6, zb - 0.012); bat.add(lb); }
     // ---------- costas e fundo: etiqueta de identificação, olhais da alça e anel de baioneta
     const back = this.tex(512, 360, (g, w, h) => { g.fillStyle = '#c9c9b8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1b1b18'; g.lineWidth = 4; g.strokeRect(10, 10, w - 20, h - 20); g.fillStyle = '#1b1b18'; g.font = 'bold 32px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; ['VHF RECEIVER/TRANSMITTER', 'RF-7800V-HH101', 'HARRIS', 'CAGE 70AK7', 'MADE IN USA', 'S/N ' + this.r.serial].forEach((s, i) => g.fillText(s, w / 2, 70 + i * 50)); });
@@ -2230,6 +2238,16 @@ const S3 = {
     this.applyHW(true);
   },
   anchors: {},
+  setName(nm) {
+    if (!this.tape) return; nm = String(nm || '').trim().slice(0, 18); this.tape.visible = !!nm; if (!nm) return;
+    const c = this.tapeCv, g = c.getContext('2d'), w = c.width, h = c.height; g.clearRect(0, 0, w, h);
+    g.beginPath(); g.moveTo(6, 10); for (let y = 10; y <= h - 10; y += 9) g.lineTo(4 + ((y * 7) % 9), y); g.lineTo(w - 8, h - 8); for (let y = h - 10; y >= 10; y -= 9) g.lineTo(w - 5 - ((y * 5) % 9), y); g.closePath();   // pontas rasgadas
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#efe9d6'); gr.addColorStop(1, '#ded6bf'); g.fillStyle = gr; g.fill();
+    g.globalAlpha = 0.07; g.fillStyle = '#6b5d3a'; for (let x = 8; x < w; x += 7) g.fillRect(x, 8, 1, h - 16); for (let y = 12; y < h; y += 7) g.fillRect(6, y, w - 12, 1); g.globalAlpha = 1;   // trama do tecido
+    g.fillStyle = '#17306e'; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 86; const font = (s) => 'italic 700 ' + s + 'px "Segoe Print", "Bradley Hand", "Marker Felt", "Comic Sans MS", cursive';
+    g.font = font(fs); while (g.measureText(nm).width > w - 60 && fs > 30) { fs -= 4; g.font = font(fs); }
+    g.save(); g.translate(w / 2, h / 2 + 4); g.rotate(-0.02); g.fillText(nm, 0, 0); g.globalAlpha = 0.5; g.fillText(nm, 1.2, 0.8); g.restore(); this.tapeTex.needsUpdate = true;
+  },
   // fumaça e marca de queimado no conector da antena (rádio que transmitiu sem antena)
   smoke(on = true) {
     const T = THREE;
@@ -2485,7 +2503,7 @@ const Tutor = {
   K(k, m) { return { keys: [k], m }; },
   knobHint(pos, m) {
     const a = App, r = a.r, cur = r.knob, tgt = KNOB.indexOf(pos), d = ((tgt - cur + 16) % 16) <= 8 ? 1 : -1, nx = (cur + d + 16) % 16, sp = (i) => ['OFF', 'R', 'Z'].includes(KNOB[i]);
-    if ((sp(cur) || sp(nx)) && !a.pulled) return { sel: ['.pull'], m: (m ? m + ' ' : '') + 'Toque em PUXAR: a chave só entra e sai de OFF, R e Z puxada.' };
+    if ((sp(cur) || sp(nx)) && !a.pulled) return { sel: ['.pull'], m: (m ? m + ' ' : '') + 'Toque no mostrador CHAVE para puxar: ela só entra e sai de OFF, R e Z puxada.' };
     return { sel: ['[data-turn="' + d + '"]'], m: (m ? m + ' ' : '') + 'Gire com ' + (d > 0 ? '►' : '◄') + ' até ' + pos + ' (está em ' + KNOB[cur] + ').' };
   },
   hwHint(part, m) { return App.mode !== '3d' ? { sel: ['[data-go="3d"]'], m: 'Vá para a vista 3D (botão 3D, no alto).' } : { sel: ['[data-hw="' + part + '"]'], m: m || ('Toque em ' + ({ antenna: 'Antena', battery: 'Bateria', gps: 'GPS' })[part] + ' (ou na própria peça, no modelo).') }; },
@@ -2633,7 +2651,7 @@ const App = {
     const orx = r.onRx.bind(r); r.onRx = (n, ev) => { orx(n, ev); if (ev.pcm && ev.res && ['analog', 'digital', 'override'].includes(ev.res.r)) this.mark('rxv'); };
     if (!store.get('f3sim_hw', null)) { r.hw.battery = false; r.hw.antenna = false; }
     r.burnOn = this.settings.burn;
-    S3.init($('#v3d'), r); S3.active = true;
+    S3.init($('#v3d'), r); S3.active = true; S3.setName(this.settings.nome);
     this.lcdCv = $('#lcd'); this.buildKeys(); this.bindUI(); this.renderTasks(); this.renderNet(); this.labels(); Tutor.init();
     Net.onUpdate = () => { this.renderNet(); this.sync(); }; Net.start(r);
     setInterval(() => { this.checkTasks(); }, 1000);
@@ -2733,7 +2751,7 @@ const App = {
     if (store.get('f3sim_seen', 0)) $('#start').hidden = true;
     // ajustes
     const fN = $('#fNome'); fN.value = this.settings.nome;
-    $('#netForm').addEventListener('submit', (e) => { e.preventDefault(); this.settings.nome = fN.value.trim(); const s = Object.assign({}, this.settings); delete s.broker; delete s.turma; store.set('f3sim_set', s); Net.presence(); this.toast('Nome salvo.'); this.sync(); });
+    $('#netForm').addEventListener('submit', (e) => { e.preventDefault(); this.settings.nome = fN.value.trim(); S3.setName(this.settings.nome); const s = Object.assign({}, this.settings); delete s.broker; delete s.turma; store.set('f3sim_set', s); Net.presence(); this.toast('Nome salvo.'); this.sync(); });
     $('#btnFactory').addEventListener('click', () => this.confirm('Voltar o rádio à configuração de fábrica (como zerado)? O progresso da instrução é mantido.', () => { store.del('f3sim_flash'); this.r.flash = factory(); if (this.r.power !== 'off') { this.r.powerOff(); } this.toast('Rádio restaurado de fábrica. Ligue novamente.'); this.sync(); }));
     $('#btnExample').addEventListener('click', () => this.confirm('Carregar no rádio as redes de exemplo da Nota de Aula (FIXA1, FIXA2, HOP1, DADOS1 para mensagens, chave A1, hopset H1)? A configuração salva atual será substituída. Com o exemplo carregado, as tarefas de configuração não contam: para fazê-las, zere o rádio.', () => { this.r.flash = exampleConfig(); store.set('f3sim_flash', this.r.flash); if (this.r.power !== 'off') this.r.powerOff(); this.toast('Exemplo carregado. Ligue o rádio.'); this.sync(); }));
     $('#tglEco').checked = this.settings.eco !== false; $('#tglEco').addEventListener('change', (e) => { this.settings.eco = e.target.checked; this.saveSet(); this.renderNet(); this.sync(); });
@@ -2791,7 +2809,7 @@ const App = {
     const st = Net.state === 'online' ? 'online' : Net.state; const nh = $('#netHelp'); if (nh) nh.hidden = Net.state !== 'sem conexão';
     $$('.netdot').forEach(e => { e.dataset.s = Net.state; }); $$('.netlbl').forEach(e => e.textContent = st === 'online' ? (r.on ? (this.peerCount() === 1 ? (Net.ecoOn() ? 'No ar · só você (a estação ECO responde)' : 'No ar · só você no canal') : 'No ar · ' + this.peerCount() + ' rádios no canal') : 'Conectado · rádio desligado') : (st === 'indisponível' ? 'Sem internet nesta página' : 'Rede: ' + st));
     $('#btnRepair').disabled = !r.hw.burned;
-    const dual = r.on && !!r.secNet(), pl = $('#pttL'); if (pl.hidden === dual) { pl.hidden = !dual; $('#pttU small').textContent = dual ? 'superior' : 'segure para falar'; }   // o PTT inferior só aparece com PTT duplo
+    $$('.pull small').forEach(e => e.textContent = this.pulled ? 'CHAVE PUXADA · gire' : 'CHAVE · toque para puxar');
     $$('.rstate').forEach(e => e.textContent = r.power === 'fault' ? 'Queimado' : r.power === 'off' ? (r.hw.battery ? 'Desligado' : 'Sem bateria') : r.power === 'boot' ? 'Iniciando' : r.tx ? (Net.txs && Net.txs.voice === false ? 'TX sem microfone' : 'Transmitindo') : r.rx ? 'Recebendo' : 'Ligado');
   },
   // rádios ligados no mesmo canal (frequência ou hopset) que este, contando com ele
