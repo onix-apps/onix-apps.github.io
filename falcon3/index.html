@@ -209,11 +209,11 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
   </section>
   <section class="pane" id="p-rede" hidden>
     <h2>Falar com outro aluno</h2>
-    <p>Não há turma nem sala: como no rádio real, quem está na mesma frequência (ou hopset) cai no mesmo canal. Para se ouvirem, os rádios precisam estar configurados iguais: frequência ou hopset, CT ou PT, chave, vocoder e BIT RATE. Tudo trafega cifrado; em CT, só abre com a mesma chave (TEK).</p>
-    <div class="kv" style="margin-top:10px"><span>Situação</span><b class="netlbl">-</b><span>Servidores ligados</span><b id="brokerLbl">-</b><span>Versão</span><b>2.5.1</b></div>
+    <p>Todos estão no mesmo grupo (CCAV). Para dois rádios se ouvirem, a rede tem de ser igual: frequência (ou hopset), CT ou PT, chave, vocoder e BIT RATE. Em CT a voz vai cifrada com a chave do aluno.</p>
+    <div class="kv" style="margin-top:10px"><span>Situação</span><b class="netlbl">-</b><span>Servidor</span><b id="brokerLbl">-</b><span>Versão</span><b>2.6</b></div>
     <p id="netHelp" hidden style="color:#e8b07a">Sem conexão com o servidor. Dentro do Claude esta página não acessa a internet nem o microfone: para falar entre rádios, abra o simulador pelo site (GitHub Pages) ou pelo arquivo no navegador. Em rede de quartel, o firewall pode bloquear: teste no 4G.</p>
-    <h3>Rádios no seu canal</h3>
-    <p>Aparecem os rádios ligados na mesma frequência (ou hopset) que o seu. Mesma cor = configuração igual, se ouvem. Cor diferente: confira CT/PT, chave, vocoder e BIT RATE.</p>
+    <h3>Rádios do grupo</h3>
+    <p>Todos os rádios ligados no grupo. Mesma cor = configuração igual, se ouvem. Serve ao instrutor para conferir a turma.</p>
     <div style="overflow-x:auto"><table><thead><tr><th>Rádio</th><th>Rede</th><th>Freq/hopset</th><th>Cripto</th><th>Voz</th></tr></thead><tbody id="peerList"></tbody></table></div>
     <h3>Posições no canal (rastreamento)</h3>
     <p>Os rádios podem servir de "spot": cada um informa a própria posição e os outros, em alcance e com a mesma rede, recebem. No rádio real isso é visto num notebook com o aplicativo da Harris; aqui, neste quadro. Requer rede <b>CT</b> com APPS &gt; NAVIGATION &gt; ALLOW <b>YES</b>. O envio é pela tecla GPS (tela TAC CHAT) ou automático, em AUTO REPORT: PTT (a cada transmissão) ou TIMED (a cada 30 s). Você no centro, norte em cima.</p>
@@ -234,6 +234,8 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
     <h2>Ajustes do simulador</h2>
     <h3>Rádio</h3>
     <label class="toggle"><input type="checkbox" id="tglBurn"> Queimar o rádio se transmitir sem antena</label>
+    <label class="f" for="fSrv">Servidor de mensagens</label><select id="fSrv"><option value="">Automático (recomendado)</option><option value="wss://broker.emqx.io:8084/mqtt">EMQX</option><option value="wss://broker.hivemq.com:8884/mqtt">HiveMQ</option><option value="wss://test.mosquitto.org:8081/mqtt">Mosquitto</option></select>
+    <p style="font-size:14px">Deixe em Automático. Só fixe um servidor se a rede do local bloquear o primeiro, e então todos os rádios do grupo precisam fixar o mesmo.</p>
     <label class="toggle"><input type="checkbox" id="tglEco"> Estação ECO: quando não há outro rádio no seu canal, ela repete a sua voz e responde às mensagens (para treinar sozinho)</label>
     <p style="font-size:14px">Configuração da ECO. Em branco, ela copia a sua rede. Mude algo (por exemplo, a TEK) para ver o que acontece quando dois rádios não batem: o Registro de escuta, na aba Rede, diz o motivo.</p>
     <label class="f" for="ecoF">Frequência da ECO, em MHz (vazio = a sua)</label><input id="ecoF" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="igual à sua">
@@ -254,7 +256,7 @@ td.num{white-space:nowrap;font-variant-numeric:tabular-nums}tr.me td{color:var(-
     <p>Manual de Operação RF-7800V-HH (10515-0363-4204, Rev. A, 2014) · Manual Técnico RF-7800V-HH, COTER, 1ª Ed., 2018 · Nota de Aula Rádio VHF RF-7800V-HH, ESA, 2021 · Memento de configuração básica, Curso de Comunicações · Instrução de Comunicações Falcon III, CCav ESA.</p>
     <p>Curso de Cavalaria · Escola de Sargentos das Armas · 1º Ten Veiga</p>
     <p style="font-size:13px">© 2026 1º Ten Veiga. Todos os direitos reservados. Simulador de instrução: é proibido copiar, redistribuir ou explorar comercialmente este programa, no todo ou em parte, sem autorização do autor. Harris e Falcon III são marcas da L3Harris, citadas apenas para identificar o equipamento.</p>
-    <p style="font-size:13px">Versão 2.5.1</p>
+    <p style="font-size:13px">Versão 2.6</p>
   </section>
 </aside>
 
@@ -1784,41 +1786,36 @@ class MQTT {
 }
 
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
-// O "ar" do simulador. Não existe turma nem sala: o canal é só a configuração de RF da rede (frequência fixa ou
-// hopset). Quem sintoniza igual cai no mesmo canal, como no rádio real. O nome do tópico e a chave de transporte
-// (AES-GCM) saem dessa configuração, então quem espia o servidor público vê só tópicos e bytes sem sentido.
-// Em CT a voz e as mensagens levam ainda a cifra da TEK por dentro: sem a mesma chave, não abre.
+// Rede pela internet no formato das primeiras versões (o que funcionou melhor nos celulares):
+// - um grupo só, fixo (GROUP), sem escolha do aluno;
+// - um servidor por vez: "Automático" tenta EMQX, depois HiveMQ, depois Mosquitto (todos começam no mesmo);
+//   o instrutor pode fixar um servidor em Ajustes;
+// - o canal é a configuração de RF (frequência fixa ou hopset) dentro do grupo; a presença é do grupo inteiro,
+//   então a aba Rede mostra todos os rádios da turma. Em CT, voz, mensagens e posição vão cifradas com a TEK.
+const GROUP = 'CCAV';
 const Net = {
   r: null, cli: null, state: 'off', bi: 0, subs: new Set(), id: Math.random().toString(36).slice(2, 10), peers: {}, log: [], onUpdate: null, txs: null, enabled: true,
-  NS: 'f3s2/', ch: {}, rxMap: {}, flood: {}, q: Promise.resolve(), txq: Promise.resolve(), seen: new Set(),
-  chan(t) { return this.ch[t] || (this.ch[t] = { t, topic: this.NS + sha256hex('f3sim canal|' + t).slice(0, 32), key: { alg: 'F3AR', tek: sha256hex('f3sim transporte|' + t) } }); },
-  async seal(c, obj) { return Crypt.enc(c.key, new TextEncoder().encode(JSON.stringify(obj))); },
-  // publica em ordem (a cifra é assíncrona; a fila mantém a sequência dos blocos de voz)
-  send(c, obj) { const cli = this.cli; this.txq = this.txq.then(async () => { const d = await this.seal(c, obj); if (cli === this.cli && cli && cli.ok) cli.pub(c.topic, d); }).catch(() => {}); return this.txq; },
+  ch: {}, rxMap: {}, flood: {}, q: Promise.resolve(), txq: Promise.resolve(), seen: new Set(),
+  root() { return 'f3sim/v1/' + GROUP + '/'; },
+  chan(t) { return this.ch[t] || (this.ch[t] = { t, topic: this.root() + t }); },
+  // publica em ordem (a cifra da TEK é assíncrona; a fila mantém a sequência dos blocos de voz)
+  send(c, obj) { const cli = this.cli; this.txq = this.txq.then(() => { if (cli === this.cli && cli && cli.ok) cli.pub(c.topic, JSON.stringify(obj)); }).catch(() => {}); return this.txq; },
   start(r) { this.r = r; if (!this.enabled) return; this.connect(); setInterval(() => this.presence(), 5000); },
-  brokers() { return App.settings.broker ? [App.settings.broker] : BROKERS; },   // "broker" só existe para os testes locais; não há campo na tela
-  // Liga-se a TODOS os servidores públicos ao mesmo tempo: publica em todos e ouve de todos (os repetidos são
-  // descartados). Antes cada aparelho ficava no primeiro servidor que respondesse; se dois celulares caíam em
-  // servidores diferentes (rede, operadora, bloqueio), não se ouviam, mesmo configurados iguais.
+  // "broker" é só para os testes locais; "srv" é a escolha do instrutor em Ajustes (vazio = automático)
+  brokers() { return App.settings.broker ? [App.settings.broker] : App.settings.srv ? [App.settings.srv] : BROKERS; },
   connect() {
     if (!this.enabled || typeof WebSocket === 'undefined') { this.state = 'indisponível'; this.upd(); return; }
-    const list = this.brokers(); this.state = 'conectando'; this.fails = 0; this.upd();
-    const M = this.cli = { c: list.map(() => null), n: list.length, dead: false, live() { return this.c.filter(x => x && x.ok); }, get ok() { return this.live().length > 0; },
-      pub(t, d) { this.live().forEach(x => x.pub(t, d)); }, sub(t) { this.live().forEach(x => x.sub(t)); }, unsub(t) { this.live().forEach(x => x.unsub(t)); }, close() { this.dead = true; this.c.forEach(x => x && x.close()); } };
-    list.forEach((url, k) => this.link(M, url, k, 0));
-  },
-  link(M, url, k, fails) {
-    if (M.dead || this.cli !== M) return;
-    const c = new MQTT(url, 'f3-' + this.id + '-' + k + '-' + (Date.now() % 1e6), {
-      open: () => { if (M.dead || this.cli !== M) return; fails = 0; this.subs.forEach(t => c.sub(t)); this.state = 'online'; this.resub(); this.presence(); this.upd(); },
-      close: () => { if (M.dead || this.cli !== M || M.c[k] !== c) return; M.c[k] = null; this.fails = (this.fails || 0) + 1; if (!M.ok) this.state = this.fails >= M.n * 2 ? 'sem conexão' : 'offline'; this.upd(); setTimeout(() => this.link(M, url, k, fails + 1), Math.min(30000, 2000 * (fails + 1))); },
+    const list = this.brokers(), url = list[this.bi % list.length]; this.state = 'conectando'; this.url = url; this.upd();
+    const cli = new MQTT(url, 'f3-' + this.id + '-' + (Date.now() % 1e6), {
+      open: () => { if (this.cli !== cli) return; this.state = 'online'; this.fails = 0; this.subs.clear(); this.resub(); cli.sub(this.root() + 'pres/+'); this.presence(); this.upd(); },
+      close: () => { if (this.cli !== cli) return; this.fails = (this.fails || 0) + 1; this.state = this.fails >= this.brokers().length * 2 ? 'sem conexão' : 'offline'; this.upd(); this.bi++; setTimeout(() => { if (this.cli === cli) this.connect(); }, this.fails > 6 ? 30000 : Math.min(15000, 1500 * this.fails)); },
       msg: (t, p) => { this.q = this.q.then(() => this.onMsg(t, p)).catch(() => {}); }
     });
-    c.url = url; M.c[k] = c; c.connect();
-    setTimeout(() => { if (M.c[k] === c && !c.ok) c.close(); }, 9000);
+    this.cli = cli; cli.connect();
+    setTimeout(() => { if (this.cli === cli && !cli.ok) cli.close(); }, 7000);
   },
-  links() { return this.cli && this.cli.live ? this.cli.live().length + ' de ' + this.cli.n : '-'; },
-  reconnect() { this.fails = 0; if (this.cli) { const c = this.cli; this.cli = null; c.close(); } this.subs.clear(); this.connect(); },
+  links() { return this.state === 'online' && this.url ? this.url.replace(/^wss?:\/\//, '').split(/[:/]/)[0] : '-'; },
+  reconnect() { this.bi = 0; this.fails = 0; if (this.cli) { const c = this.cli; this.cli = null; c.close(); } this.subs.clear(); this.connect(); },
   upd() { this.onUpdate && this.onUpdate(); },
   // inscrições conforme as redes que o rádio escuta
   resub() {
@@ -1829,15 +1826,14 @@ const Net = {
     let novo = false; want.forEach(t => { if (!this.subs.has(t)) { this.cli.sub(t); this.subs.add(t); novo = true; } });
     if (novo) setTimeout(() => this.presence(), 400);   // ao entrar num canal, anuncia-se logo (sem esperar o ciclo de 5 s)
   },
-  // presença: só no canal em que o rádio transmite e só com o rádio ligado (rádio desligado não aparece para ninguém)
+  // presença no grupo (rádio ligado ou desligado), a cada 5 s
   presence() {
-    const r = this.r; if (!this.cli || !this.cli.ok || !r || !r.on) return;
-    const seen = new Set();
-    { const n = r.net(); if (n.apps && /TIMED/.test(n.apps.auto || '') && Date.now() - this.lastPos > 30000) this.sendPos(n); }
-    [r.net(), r.secNet()].forEach(n => {
-      const t = n && r.topicOf(n, 'tx'); if (!t || seen.has(t)) return; seen.add(t); const k = r.keyOf(n);
-      this.send(this.chan(t), { v: 2, k: 'p', src: this.id, id: this.id, nm: r.cfg.rname, al: App.settings.nome || '', on: true, net: n.name, ct: n.crypto, tr: n.transec, f: n.transec === 'FIXED FREQ' ? fmtF(n.tx) : (n.txHop || n.hop || '-'), voc: n.voc, bps: n.bps, kh: k ? sha256hex(k.alg + ':' + k.tek).slice(0, 6).toUpperCase() : '', sec: n === r.net() && r.secNet() ? r.secNet().name : '' });
-    });
+    const r = this.r; if (!this.cli || !this.cli.ok || !r) return;
+    if (r.on) { const n = r.net(); if (n.apps && /TIMED/.test(n.apps.auto || '') && Date.now() - this.lastPos > 30000) this.sendPos(n); }
+    const n = r.on ? r.net() : null, k = n && r.keyOf(n);
+    const info = { v: 2, k: 'p', id: this.id, src: this.id, nm: r.on ? r.cfg.rname : (App.settings.nome || 'RÁDIO'), al: App.settings.nome || '', on: r.on, t: Date.now() };
+    if (n) Object.assign(info, { net: n.name, ct: n.crypto, tr: n.transec, f: n.transec === 'FIXED FREQ' ? fmtF(n.tx) : (n.txHop || n.hop || '-'), voc: n.voc, bps: n.bps, kh: k ? sha256hex(k.alg + ':' + k.tek).slice(0, 6).toUpperCase() : '', sec: r.secNet() ? r.secNet().name : '' });
+    this.cli.pub(this.root() + 'pres/' + this.id, JSON.stringify(info));
   },
   // ---------- transmissão ----------
   async txStart(n, sig) {
@@ -1948,10 +1944,13 @@ const Net = {
   },
   txStop() { const st = this.txs; if (!st) return; st.alive = false; Mic.stop(); clearInterval(st.car); setTimeout(() => { if (this.cli && this.cli.ok) this.send(st.ch, { v: 2, id: st.sid, src: this.id, k: 'e' }); }, 250); this.txs = null; this.eco(st); if (st.net.apps && /PTT/.test(st.net.apps.auto || '')) this.sendPos(st.net); },
   // ---------- recepção ----------
-  // o que não abre com a chave do canal, vem grande demais, malformado ou em enxurrada é descartado
+  // malformado, grande demais ou em enxurrada é descartado
   async onMsg(topic, bytes) {
-    const c = this.rxMap[topic]; if (!c || !bytes || bytes.length < 20 || bytes.length > 12000) return;
-    let p; try { p = JSON.parse(new TextDecoder().decode(await Crypt.dec(c.key, bytes))); } catch (e) { return; }
+    if (!bytes || bytes.length > 12000) return;
+    let p; try { p = JSON.parse(typeof bytes === 'string' ? bytes : new TextDecoder().decode(bytes)); } catch (e) { return; }
+    if (!p || typeof p !== 'object') return;
+    if (topic.startsWith(this.root() + 'pres/')) { p.k = 'p'; p.src = String(p.id || ''); return this.handle(null, p); }
+    const c = this.rxMap[topic]; if (!c) return;
     return this.handle(c, p);
   },
   async handle(c, p) {
@@ -1960,7 +1959,7 @@ const Net = {
     const now = Date.now(), fl = this.flood[p.src] || (this.flood[p.src] = { t: now, n: 0 }); if (now - fl.t > 2000) { fl.t = now; fl.n = 0; } if (++fl.n > 60) return;
     if (Object.keys(this.flood).length > 300) this.flood = {};
     p.nm = String(p.nm == null ? '?' : p.nm).slice(0, 20);
-    if (p.k === 'p') { const o = {}; ['id', 'nm', 'al', 'net', 'ct', 'tr', 'f', 'voc', 'bps', 'kh', 'sec'].forEach(k => { o[k] = String(p[k] == null ? '' : p[k]).slice(0, 24); }); o.id = p.src; o.on = true; o.t = now; if (Object.keys(this.peers).length < 200 || this.peers[o.id]) { this.peers[o.id] = o; this.upd(); } return; }
+    if (p.k === 'p') { const o = {}; ['id', 'nm', 'al', 'net', 'ct', 'tr', 'f', 'voc', 'bps', 'kh', 'sec'].forEach(k => { o[k] = String(p[k] == null ? '' : p[k]).slice(0, 24); }); o.id = p.src; o.on = p.on !== false; o.t = now; if (Object.keys(this.peers).length < 200 || this.peers[o.id]) { this.peers[o.id] = o; this.upd(); } return; }
     if (!this.r || !this.r.on) return; if (p.k !== 'e' && (!p.sig || typeof p.sig !== 'object')) return;
     const nets = this.r.listenNets().filter(n => this.r.topicOf(n, 'rx') === c.t);
     if (p.k === 'g') { for (const n of nets) { const key = this.r.keyOf(n); if (!key || !n.apps || n.apps.nav !== 'YES' || typeof p.d !== 'string') continue; try { const g = JSON.parse(new TextDecoder().decode(await Crypt.dec(key, b64.d(p.d)))); if (Math.abs(g.lat) <= 90 && Math.abs(g.lon) <= 180) { this.pos[p.src] = { nm: p.nm, lat: +g.lat, lon: +g.lon, t: Date.now() }; this.upd(); } } catch (e) {} break; } return; }
@@ -2706,7 +2705,7 @@ const TASKS = [
   { id: 'zero', t: 'Zere o rádio', h: 'Puxe e gire a chave até Z e confirme YES. Ou 7 (APPS) > tecla ZERO. Só com ordem!', ok: (a) => a.st.zero }
 ];
 const App = {
-  settings: (() => { const s = Object.assign({ nome: '', dicas: true, burn: true, eco: true }, store.get('f3sim_set', {})); delete s.turma; delete s.broker; return s; })(),   // sem turma nem servidor: o canal depende só da rede configurada no rádio
+  settings: (() => { const s = Object.assign({ nome: '', dicas: true, burn: true, eco: true }, store.get('f3sim_set', {})); delete s.turma; delete s.broker; return s; })(),   // grupo fixo (GROUP, em net.js); servidor automático ou o fixado em Ajustes (srv)
   st: Object.assign({}, store.get('f3sim_ex', {})), pulled: false, mode: '3d',
   saveSet() { const s = Object.assign({}, this.settings); delete s.broker; delete s.turma; store.set('f3sim_set', s); },
   f() { return this.r.flash; }, n(nm, fn) { const n = this.f().nets.find(x => x.name === nm); return !!(n && fn(n)); },
@@ -2827,6 +2826,7 @@ const App = {
     $('#btnExample').addEventListener('click', () => this.confirm('Carregar no rádio as redes de exemplo da Nota de Aula (FIXA1, FIXA2, HOP1, DADOS1 para mensagens, chave A1, hopset H1)? A configuração salva atual será substituída. Com o exemplo carregado, as tarefas de configuração não contam: para fazê-las, zere o rádio.', () => { this.r.flash = exampleConfig(); store.set('f3sim_flash', this.r.flash); if (this.r.power !== 'off') this.r.powerOff(); this.toast('Exemplo carregado. Ligue o rádio.'); this.sync(); }));
     $('#tglEco').checked = this.settings.eco !== false; $('#tglEco').addEventListener('change', (e) => { this.settings.eco = e.target.checked; this.saveSet(); this.renderNet(); this.sync(); });
     const ec = this.settings.ecoCfg = Object.assign({ f: '', ct: '', tek: '', voc: '' }, this.settings.ecoCfg); [['#ecoF', 'f'], ['#ecoCt', 'ct'], ['#ecoTek', 'tek'], ['#ecoVoc', 'voc']].forEach(([q, k]) => { const e = $(q); e.value = ec[k]; e.addEventListener('change', () => { ec[k] = e.value.trim().toUpperCase(); e.value = ec[k]; this.saveSet(); this.renderNet(); }); });
+    const fs = $('#fSrv'); fs.value = this.settings.srv || ''; fs.addEventListener('change', () => { this.settings.srv = fs.value; this.saveSet(); Net.peers = {}; Net.reconnect(); this.toast(fs.value ? 'Servidor fixado. Todos os rádios do grupo precisam usar o mesmo.' : 'Servidor automático.', 6000); });
     $('#tglBurn').checked = this.settings.burn; $('#tglBurn').addEventListener('change', (e) => { this.settings.burn = this.r.burnOn = e.target.checked; this.saveSet(); });
     $('#btnRepair').addEventListener('click', () => { if (!this.r.hw.burned) return this.toast('O rádio está em ordem.'); this.r.repair(); S3.smoke && S3.smoke(false); this.toast('Rádio voltou da manutenção. Rosqueie a antena antes de transmitir.', 6000); this.sync(); });
     $('#btnReset').addEventListener('click', () => this.confirm('Apagar o progresso da instrução?', () => { this.st = {}; store.set('f3sim_ex', {}); this.renderTasks(); }));
@@ -2879,7 +2879,7 @@ const App = {
     $$('.kpos').forEach(e => e.textContent = pos); $$('.mic').forEach(b => { const rdy = Mic.ok || Mic.perm === 'granted'; b.dataset.s = Mic.live() ? 'on' : (Mic.err ? 'err' : (rdy ? 'ok' : '')); b.querySelector('span').textContent = Mic.live() ? 'ligado' : (Mic.err ? 'bloqueado' : (rdy ? 'pronto' : (b.classList.contains('dockmic') ? 'ativar' : 'toque para ativar antes do PTT'))); }); $$('.pull').forEach(b => b.setAttribute('aria-pressed', this.pulled));
     $$('[data-hw]').forEach(b => { const on = r.hw[b.dataset.hw]; b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? '✓' : 'fora'; });
     const st = Net.state === 'online' ? 'online' : Net.state; const nh = $('#netHelp'); if (nh) nh.hidden = Net.state !== 'sem conexão';
-    $$('.netdot').forEach(e => { e.dataset.s = Net.state; }); $$('.netlbl').forEach(e => e.textContent = st === 'online' ? (r.on ? (this.peerCount() === 1 ? (Net.ecoOn() ? 'No ar · só você (a estação ECO responde)' : 'No ar · só você no canal') : 'No ar · ' + this.peerCount() + ' rádios no canal') : 'Conectado · rádio desligado') : (st === 'indisponível' ? 'Sem internet nesta página' : 'Rede: ' + st));
+    $$('.netdot').forEach(e => { e.dataset.s = Net.state; }); $$('.netlbl').forEach(e => e.textContent = st === 'online' ? 'Grupo ' + GROUP + ' · ' + this.groupCount() + (this.groupCount() === 1 ? ' rádio' : ' rádios') + (r.on && this.peerCount() > 1 ? ' · ' + this.peerCount() + ' no canal' : '') : (st === 'indisponível' ? 'Sem internet nesta página' : 'Rede: ' + st));
     $('#btnRepair').disabled = !r.hw.burned;
     $$('.pull small').forEach(e => e.textContent = this.pulled ? 'CHAVE PUXADA · gire' : 'CHAVE · toque para puxar');
     $$('.rstate').forEach(e => e.textContent = r.power === 'fault' ? 'Queimado' : r.power === 'off' ? (r.hw.battery ? 'Desligado' : 'Sem bateria') : r.power === 'boot' ? 'Iniciando' : r.tx ? (Net.txs && Net.txs.voice === false ? 'TX sem microfone' : 'Transmitindo') : r.rx ? 'Recebendo' : 'Ligado');
@@ -2887,6 +2887,8 @@ const App = {
   // rádios ligados no mesmo canal (frequência ou hopset) que este, contando com ele
   chanPeers() { const r = this.r, t = Date.now(); if (!r.on) return []; const n = r.net(), s = r.secNet(), f = (x) => x.transec === 'FIXED FREQ' ? fmtF(x.tx) : (x.txHop || x.hop || '-'), mine = [n, s].filter(Boolean).map(x => x.transec + '|' + f(x)); return Object.values(Net.peers).filter(p => t - p.t < 16000 && mine.includes(p.tr + '|' + p.f)); },
   peerCount() { return this.chanPeers().length + 1; },
+  groupPeers() { const t = Date.now(); return Object.values(Net.peers).filter(p => t - p.t < 16000); },
+  groupCount() { return this.groupPeers().length + 1; },
   // ---------- instrução ----------
   checkTasks() { let changed = false; TASKS.forEach(t => { if (!this.st['t_' + t.id] && !(t.cfg && this.f().ex) && t.ok(this)) { this.st['t_' + t.id] = true; changed = true; this.toast('Tarefa cumprida: ' + t.t); Sound.init(); } }); if (changed) { store.set('f3sim_ex', this.st); this.renderTasks(); } },
   renderTasks() {
@@ -2899,7 +2901,7 @@ const App = {
     if (!$('#peerList') || !document.body.classList.contains('drawer') || $('#p-rede').hidden) return;   // só com a aba Rede aberta
     const t = Date.now(), r = this.r;
     const me = r.on ? { nm: r.cfg.rname, al: this.settings.nome, on: true, net: r.net().name, ct: r.net().crypto, tr: r.net().transec, f: r.net().transec === 'FIXED FREQ' ? fmtF(r.net().tx) : (r.net().txHop || r.net().hop || '-'), voc: r.net().voc, bps: r.net().bps, kh: (() => { const k = r.keyOf(r.net()); return k ? sha256hex(k.alg + ':' + k.tek).slice(0, 6).toUpperCase() : ''; })(), me: 1 } : { nm: 'Este rádio', on: false, me: 1 };
-    const list = [me].concat(this.chanPeers()); if (Net.ecoOn() && r.on) list.push(Net.ecoInfo(me));
+    const list = [me].concat(this.groupPeers()); if (Net.ecoOn() && r.on) list.push(Net.ecoInfo(me));
     this.renderPos();
     const sigOf = (p) => p.on ? [p.tr, p.f, p.ct, p.kh, p.voc, p.bps].join('|') : '';
     const groups = {}; list.forEach(p => { const s = sigOf(p); if (s) groups[s] = (groups[s] || 0) + 1; });
